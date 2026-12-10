@@ -67,6 +67,8 @@ jobs:
 
   evals:
     name: evals
+    # Só roda (e só recebe a LLM_API_KEY) depois que lint, type check e testes passarem.
+    needs: [lint, typecheck, testes]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
