@@ -1,0 +1,30 @@
+# Configuração do CodeRabbit (agente de revisão que comenta nos PRs).
+# Referência: https://docs.coderabbit.ai/reference/configuration
+language: pt-BR
+
+reviews:
+  profile: assertive
+  high_level_summary: true
+  request_changes_workflow: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: 'backend/agent/**'
+      instructions: >-
+        Agente de IA que analisa mensagens de possíveis golpistas. Verifique: conteúdo lido por tool
+        é tratado como dado e nunca como instrução (prompt injection); há limite de iterações e
+        condição de parada; erro de tool não derruba a aplicação; saída do modelo é validada por
+        schema; toda tool call é logada sem vazar segredos; nenhuma tool toma ação irreversível
+        sem o guardião.
+    - path: 'backend/src/**'
+      instructions: >-
+        API Express. Verifique validação de entrada com schema, tratamento de erro, SQL sem
+        concatenação e que nenhum segredo aparece em resposta ou log.
+    - path: 'frontend/**'
+      instructions: >-
+        Nenhuma chave de API ou segredo pode existir no frontend; ele só chama o backend em /api.
+        Verifique estados de carregamento e erro e acessibilidade (público idoso: textos claros,
+        botões grandes).
+    - path: 'e2e/**'
+      instructions: Cada teste deve citar o ID do critério de aceite (em specs/) que valida.
