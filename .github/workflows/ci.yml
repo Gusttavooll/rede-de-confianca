@@ -1,0 +1,54 @@
+# CI: roda em todo Pull Request para a main e em todo push na main.
+# Se qualquer passo falhar, o PR fica vermelho e (com a main protegida) não pode ser mergeado.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Permissão mínima: o CI só precisa ler o código.
+permissions:
+  contents: read
+
+# Se você mandar um commit novo no mesmo PR, cancela a execução antiga.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: lint, type check, testes e evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node (versão do .nvmrc) com cache do npm
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências (exatamente as do package-lock.json)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Testes
+        run: npm test
+
+      - name: Evals do agente
+        run: npm run evals
+        env:
+          # Vêm de Settings > Secrets and variables > Actions. Nunca escreva a chave aqui.
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
