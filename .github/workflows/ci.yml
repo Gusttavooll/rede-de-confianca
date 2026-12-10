@@ -1,5 +1,7 @@
 # CI: roda em todo Pull Request para a main e em todo push na main.
-# Se qualquer passo falhar, o PR fica vermelho e (com a main protegida) não pode ser mergeado.
+# São 4 jobs em paralelo. O NOME de cada job ("lint", "type check", "testes", "evals") é o nome
+# do check que aparece no PR, e é esse nome que a regra da main (ruleset "proteger-main") exige
+# estar verde. Se renomear um job aqui, atualize também o ruleset no GitHub.
 name: CI
 
 on:
@@ -18,33 +20,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verificar:
-    name: lint, type check, testes e evals
+  lint:
+    name: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
+    timeout-minutes: 10
     steps:
       - name: Baixar o código
         uses: actions/checkout@v4
-
       - name: Instalar Node (versão do .nvmrc) com cache do npm
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-
       - name: Instalar dependências (exatamente as do package-lock.json)
         run: npm ci
-
       - name: Lint
         run: npm run lint
 
+  typecheck:
+    name: type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Type check
         run: npm run typecheck
 
+  testes:
+    name: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Testes
         run: npm test
 
+  evals:
+    name: evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Evals do agente
         run: npm run evals
         env:
