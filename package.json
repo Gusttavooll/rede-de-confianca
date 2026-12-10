@@ -1,0 +1,38 @@
+{
+  "name": "rede-de-confianca",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Protege pessoas idosas contra golpes por mensagem: um agente de IA classifica a mensagem suspeita e um familiar (guardião) decide.",
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "husky && node scripts/link-agents.mjs",
+    "dev:frontend": "npm run dev -w frontend",
+    "dev:backend": "npm run dev -w backend",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "evals": "tsx evals/run.ts",
+    "build": "npm run build --workspaces"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

@@ -1,0 +1,29 @@
+# dependências
+node_modules/
+
+# builds
+dist/
+build/
+*.tsbuildinfo
+
+# segredos: NUNCA commitar. Use .env.example como modelo.
+.env
+.env.*
+!.env.example
+
+# links locais criados por scripts/link-agents.mjs (o conteúdo real fica em .agents/)
+.claude/skills
+.claude/agents
+.claude/settings.local.json
+
+# testes e2e
+playwright-report/
+test-results/
+coverage/
+
+# sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
