@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { analisadorProvisorio } from '../../agent/analisador-provisorio.js';
+import { classificacaoSchema } from '../../agent/classificacao.js';
+
+describe('analisador provisório (palavras-chave)', () => {
+  it('classifica o golpe do falso parente como risco alto', async () => {
+    const c = await analisadorProvisorio(
+      'Oi mãe, troquei de número. Preciso de um pix urgente de R$ 1.250,50 pra pagar um boleto hoje ainda',
+    );
+    expect(c.nivel_risco).toBe('alto');
+    expect(c.desculpa).toBe('troquei de número');
+    expect(c.valor_pedido).toBe(1250.5);
+    expect(c.sinais).toEqual(
+      expect.arrayContaining(['diz que trocou de número', 'pede dinheiro ou transferência', 'cria urgência']),
+    );
+  });
+
+  it('classifica a falsa central do banco', async () => {
+    const c = await analisadorProvisorio('Recebi uma ligação da central do banco dizendo que minha conta foi bloqueada e pediram o código');
+    expect(c.canal).toBe('ligacao');
+    expect(c.nivel_risco).toBe('alto');
+    expect(c.desculpa).toBe('problema na conta do banco');
+  });
+
+  it('mensagem comum fica com risco baixo e sem valor', async () => {
+    const c = await analisadorProvisorio('Bom dia vó, tudo bem? Domingo vamos almoçar aí');
+    expect(c.nivel_risco).toBe('baixo');
+    expect(c.valor_pedido).toBeNull();
+    expect(c.sinais).toEqual([]);
+  });
+
+  it('sempre devolve o contrato do structured output', async () => {
+    const c = await analisadorProvisorio('qualquer texto');
+    expect(classificacaoSchema.safeParse(c).success).toBe(true);
+  });
+});

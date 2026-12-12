@@ -11,5 +11,3 @@ export function criarDb(databaseUrl = process.env.DATABASE_URL) {
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
   return { db: drizzle(pool, { schema }), pool };
 }
-
-export type Db = ReturnType<typeof criarDb>['db'];
