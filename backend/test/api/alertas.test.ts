@@ -211,6 +211,37 @@ describe('a rede de contatos suspeitos', () => {
     expect(b.classificacao.nivelRisco).toBe('alto');
   });
 
+  it('um bloqueio feito DURANTE a análise de outra mensagem já vale para ela (sem corrida)', async () => {
+    let durante: (() => Promise<void>) | undefined;
+    const analisadorLento: Analisador = async () => {
+      const acao = durante;
+      durante = undefined;
+      await acao?.(); // simula outra família bloqueando enquanto esta análise ainda roda
+      return { canal: 'whatsapp', desculpa: null, valor_pedido: null, nivel_risco: 'baixo', sinais: [] };
+    };
+    const { maria, ana, jose } = await cenario(analisadorLento);
+    const { alerta: a } = await enviar(maria, GOLPE, '11988887777');
+
+    durante = async () => {
+      await decidir(ana, a.id, 'bloquear');
+    };
+    const { alerta: b } = await enviar(jose, 'Oi, sou eu', '11988887777');
+
+    expect(b.rede?.totalBloqueios).toBe(1);
+    expect(b.classificacao.nivelRisco).toBe('alto');
+  });
+
+  it('o mesmo guardião bloqueando várias mensagens do mesmo número conta como UMA família', async () => {
+    const { maria, ana } = await cenario();
+    const { alerta: a1 } = await enviar(maria, GOLPE, '11988887777');
+    const { alerta: a2 } = await enviar(maria, GOLPE, '11988887777');
+
+    await decidir(ana, a1.id, 'bloquear');
+    const res = await decidir(ana, a2.id, 'bloquear');
+
+    expect(res.alerta.rede?.totalBloqueios).toBe(1);
+  });
+
   it('liberar não conta como bloqueio na rede', async () => {
     const { maria, ana } = await cenario();
     const { alerta: a } = await enviar(maria, 'Mãe, é o Pedro, pode me mandar R$ 50?', '11977776666');

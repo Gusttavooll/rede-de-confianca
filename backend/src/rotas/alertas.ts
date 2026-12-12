@@ -1,7 +1,7 @@
 // Alertas: a pessoa protegida envia a mensagem suspeita, o sistema classifica e o guardião decide.
 // A IA só sugere; BLOQUEAR ou LIBERAR é sempre decisão de uma pessoa (o guardião vinculado).
 import { Router } from 'express';
-import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { classificacaoSchema, type Classificacao } from '../../agent/classificacao.js';
 import type { Dependencias } from '../app.js';
@@ -110,10 +110,7 @@ export function rotasAlertas({ db, analisador, segredoJwt }: Dependencias) {
     const { mensagem, contato } = novoAlertaSchema.parse(req.body);
     const contatoNormalizado = normalizarContato(contato);
 
-    const [existente] = contatoNormalizado
-      ? await db.select().from(contatoSuspeito).where(eq(contatoSuspeito.contato, contatoNormalizado))
-      : [];
-
+    // A análise (que pode demorar, com LLM) roda FORA da transação.
     let classificacao: Classificacao;
     try {
       // Valida a saída do analisador com o schema: formato errado não entra no banco.
@@ -125,17 +122,18 @@ export function rotasAlertas({ db, analisador, segredoJwt }: Dependencias) {
         'Não conseguimos analisar a mensagem agora. Por segurança, não faça nenhum pagamento e tente de novo em instantes.',
       );
     }
-    classificacao = aplicarRede(classificacao, existente?.totalBloqueios ?? 0);
-
     const id = await db.transaction(async (tx) => {
-      let contatoId: string | null = existente?.id ?? null;
-      if (contatoNormalizado && !contatoId) {
+      let contatoId: string | null = null;
+      if (contatoNormalizado) {
+        // Cria o contato ou, se já existe, trava a linha e lê o contador ATUAL dentro da transação.
+        // Um bloqueio feito durante a análise já entra aqui; um bloqueio concorrente espera este commit.
         const [c] = await tx
           .insert(contatoSuspeito)
           .values({ contato: contatoNormalizado })
           .onConflictDoUpdate({ target: contatoSuspeito.contato, set: { contato: sql`excluded.contato` } })
-          .returning({ id: contatoSuspeito.id });
+          .returning({ id: contatoSuspeito.id, totalBloqueios: contatoSuspeito.totalBloqueios });
         contatoId = c!.id;
+        classificacao = aplicarRede(classificacao, c!.totalBloqueios);
       }
 
       const [novo] = await tx
@@ -179,7 +177,7 @@ export function rotasAlertas({ db, analisador, segredoJwt }: Dependencias) {
     const alertaId = req.params.id;
     if (!idSchema.safeParse(alertaId).success) throw naoEncontrado('Alerta');
 
-    await db.transaction(async (tx) => {
+    const confirmado = await db.transaction(async (tx) => {
       const [a] = await tx
         .select({ protegidoId: alerta.protegidoId, contatoSuspeitoId: alerta.contatoSuspeitoId })
         .from(alerta)
@@ -204,14 +202,35 @@ export function rotasAlertas({ db, analisador, segredoJwt }: Dependencias) {
         });
 
       if (decisao === 'bloquear' && a.contatoSuspeitoId) {
-        await tx
-          .update(contatoSuspeito)
-          .set({ totalBloqueios: sql`${contatoSuspeito.totalBloqueios} + 1`, ultimoBloqueioEm: sql`now()` })
-          .where(eq(contatoSuspeito.id, a.contatoSuspeitoId));
+        // A rede conta FAMÍLIAS: o mesmo guardião bloqueando várias mensagens do mesmo contato conta uma vez só.
+        const [jaBloqueou] = await tx
+          .select({ id: resposta.id })
+          .from(resposta)
+          .innerJoin(alerta, eq(resposta.alertaId, alerta.id))
+          .where(
+            and(
+              eq(alerta.contatoSuspeitoId, a.contatoSuspeitoId),
+              eq(resposta.guardiaoId, eu.id),
+              eq(resposta.decisao, 'bloquear'),
+              ne(resposta.alertaId, alertaId),
+            ),
+          )
+          .limit(1);
+
+        if (!jaBloqueou) {
+          await tx
+            .update(contatoSuspeito)
+            .set({ totalBloqueios: sql`${contatoSuspeito.totalBloqueios} + 1`, ultimoBloqueioEm: sql`now()` })
+            .where(eq(contatoSuspeito.id, a.contatoSuspeitoId));
+        }
       }
+
+      // A confirmação é montada aqui dentro, com o vínculo ainda travado: se ele for removido logo depois
+      // do commit, o guardião ainda recebe a confirmação da decisão que gravou.
+      return buscarAlerta(tx, eu, alertaId);
     });
 
-    res.status(201).json({ alerta: await buscarAlerta(db, eu, alertaId) });
+    res.status(201).json({ alerta: confirmado });
   });
 
   return rotas;
