@@ -2,6 +2,7 @@ import express from 'express';
 import type { Analisador } from '../agent/classificacao.js';
 import type { Db } from './db/tipos.js';
 import { tratarErros } from './erros.js';
+import { rotasAlertas } from './rotas/alertas.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasVinculos } from './rotas/vinculos.js';
 
@@ -25,6 +26,7 @@ export function createApp(deps: Dependencias) {
   const api = express.Router();
   api.use('/auth', rotasAuth(deps));
   api.use('/vinculos', rotasVinculos(deps));
+  api.use('/alertas', rotasAlertas(deps));
   app.use('/api', api);
 
   app.use('/api', (_req, res) => {
