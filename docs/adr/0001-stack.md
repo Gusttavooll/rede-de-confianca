@@ -32,7 +32,7 @@ Projeto final da Especialização em Desenvolvimento com IA, feito por uma pesso
 
 ## Provedor de LLM (pendente)
 
-O provedor ainda não foi escolhido. Para não travar o resto, o código do agente lê `LLM_PROVIDER`, `LLM_MODEL` e `LLM_API_KEY` do ambiente, e a escolha será registrada em um ADR próprio (`0002-provedor-llm.md`) antes do dia do agente (12/12). Critérios: suporte a tool use e structured output, custo para ~1 semana de desenvolvimento + evals no CI, e camada gratuita.
+O provedor ainda não foi escolhido. Para não travar o resto, o código do agente lê `LLM_PROVIDER`, `LLM_MODEL` e `LLM_API_KEY` do ambiente, e a escolha será registrada em um ADR próprio (o próximo número livre em `docs/adr/`) antes do dia do agente. Critérios: suporte a tool use e structured output, custo para ~1 semana de desenvolvimento + evals no CI, e camada gratuita.
 
 ## Consequências
 

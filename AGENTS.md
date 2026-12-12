@@ -22,6 +22,8 @@ Rode sempre a partir da raiz do repositório.
 | Testes (front e back) | `npm test` |
 | Testes só do backend | `npm test -w backend` |
 | Evals do agente | `npm run evals` |
+| Gerar migration depois de mudar o schema | `npm run db:generate -w backend -- --name descricao_curta` |
+| Aplicar migrations pendentes no banco do `DATABASE_URL` | `npm run db:migrate` |
 | Build | `npm run build` |
 
 Antes de dizer que uma tarefa terminou, rode `npm run lint`, `npm run typecheck` e `npm test`.
@@ -40,6 +42,8 @@ specs/               specs com critérios de aceite em EARS/BDD, cada critério 
 docs/adr/            decisões de arquitetura (ADR), numeradas: 0001-*.md, 0002-*.md...
 frontend/            React + Vite (TypeScript)
 backend/src/         API Express (TypeScript)
+backend/src/db/      conexão (client.ts), schema das tabelas (schema/) e script de migrations (migrate.ts)
+backend/drizzle/     migrations SQL geradas pelo drizzle-kit (versionadas; nunca editar à mão)
 backend/agent/       agente: loop.ts, tools/ (1 arquivo por tool), prompts/ (1 .md por prompt)
 backend/test/        testes do backend (Vitest)
 evals/               evals do agente (pass/fail), rodados por `npm run evals`
@@ -58,6 +62,7 @@ scripts/             scripts utilitários do repositório
 - **Imports no backend**: ESM com extensão `.js` nos imports relativos (`import { x } from './x.js'`).
 - **Segredos**: só em `.env` (ignorado pelo git). Toda variável nova entra também no `.env.example`, sem valor.
 - **Frontend nunca vê chave de API**: o frontend chama o backend em `/api/...`; só o backend chama o LLM. O ESLint bloqueia ler `*KEY*`, `*SECRET*`, `*TOKEN*` no frontend.
+- **Banco**: tabelas e colunas em `snake_case` português no SQL, `camelCase` no TypeScript. Regras de integridade (unique, check, enum, FK) ficam no banco e têm teste em `backend/test/db/` (PGlite, ver ADR 0002). Mudou o schema? Gere a migration e inclua o `.sql` no mesmo PR.
 - **Decisões**: decisão de arquitetura relevante (modelo, framework, deploy) vira um ADR em `docs/adr/`.
 
 ## Regras do agente do produto (backend/agent)
