@@ -2,6 +2,7 @@ import express from 'express';
 import type { Analisador } from '../agent/classificacao.js';
 import type { Db } from './db/tipos.js';
 import { tratarErros } from './erros.js';
+import { rotasAuth } from './rotas/auth.js';
 
 // Tudo que a API precisa vem de fora ("injeção de dependências"):
 // em produção, o banco do Neon e o analisador real; nos testes, o PGlite e analisadores falsos.
@@ -21,7 +22,7 @@ export function createApp(deps: Dependencias) {
   });
 
   const api = express.Router();
-  void deps; // as rotas usam deps a partir dos próximos commits
+  api.use('/auth', rotasAuth(deps));
   app.use('/api', api);
 
   app.use('/api', (_req, res) => {
