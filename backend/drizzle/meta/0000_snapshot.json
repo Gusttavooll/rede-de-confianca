@@ -1,0 +1,508 @@
+{
+  "id": "3dc9ef62-9382-4a92-a659-51c030fe1559",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.guardiao": {
+      "name": "guardiao",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "senha_hash": {
+          "name": "senha_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "guardiao_email_unique": {
+          "name": "guardiao_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.protegido": {
+      "name": "protegido",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "senha_hash": {
+          "name": "senha_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "protegido_email_unique": {
+          "name": "protegido_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.vinculo": {
+      "name": "vinculo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "protegido_id": {
+          "name": "protegido_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "guardiao_id": {
+          "name": "guardiao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vinculo_protegido_id_protegido_id_fk": {
+          "name": "vinculo_protegido_id_protegido_id_fk",
+          "tableFrom": "vinculo",
+          "tableTo": "protegido",
+          "columnsFrom": [
+            "protegido_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vinculo_guardiao_id_guardiao_id_fk": {
+          "name": "vinculo_guardiao_id_guardiao_id_fk",
+          "tableFrom": "vinculo",
+          "tableTo": "guardiao",
+          "columnsFrom": [
+            "guardiao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vinculo_protegido_id_unique": {
+          "name": "vinculo_protegido_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "protegido_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.alerta": {
+      "name": "alerta",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "protegido_id": {
+          "name": "protegido_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contato_suspeito_id": {
+          "name": "contato_suspeito_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mensagem": {
+          "name": "mensagem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "canal": {
+          "name": "canal",
+          "type": "canal_mensagem",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'outro'"
+        },
+        "desculpa": {
+          "name": "desculpa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valor_pedido": {
+          "name": "valor_pedido",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nivel_risco": {
+          "name": "nivel_risco",
+          "type": "nivel_risco",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sinais": {
+          "name": "sinais",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "alerta_protegido_criado_idx": {
+          "name": "alerta_protegido_criado_idx",
+          "columns": [
+            {
+              "expression": "protegido_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "criado_em",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "alerta_protegido_id_protegido_id_fk": {
+          "name": "alerta_protegido_id_protegido_id_fk",
+          "tableFrom": "alerta",
+          "tableTo": "protegido",
+          "columnsFrom": [
+            "protegido_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "alerta_contato_suspeito_id_contato_suspeito_id_fk": {
+          "name": "alerta_contato_suspeito_id_contato_suspeito_id_fk",
+          "tableFrom": "alerta",
+          "tableTo": "contato_suspeito",
+          "columnsFrom": [
+            "contato_suspeito_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "valor_pedido_positivo": {
+          "name": "valor_pedido_positivo",
+          "value": "\"alerta\".\"valor_pedido\" IS NULL OR \"alerta\".\"valor_pedido\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.contato_suspeito": {
+      "name": "contato_suspeito",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "contato": {
+          "name": "contato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_bloqueios": {
+          "name": "total_bloqueios",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "ultimo_bloqueio_em": {
+          "name": "ultimo_bloqueio_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "contato_suspeito_contato_unique": {
+          "name": "contato_suspeito_contato_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "contato"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "total_bloqueios_nao_negativo": {
+          "name": "total_bloqueios_nao_negativo",
+          "value": "\"contato_suspeito\".\"total_bloqueios\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.resposta": {
+      "name": "resposta",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "alerta_id": {
+          "name": "alerta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "guardiao_id": {
+          "name": "guardiao_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decisao": {
+          "name": "decisao",
+          "type": "decisao_guardiao",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comentario": {
+          "name": "comentario",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "resposta_alerta_id_alerta_id_fk": {
+          "name": "resposta_alerta_id_alerta_id_fk",
+          "tableFrom": "resposta",
+          "tableTo": "alerta",
+          "columnsFrom": [
+            "alerta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "resposta_guardiao_id_guardiao_id_fk": {
+          "name": "resposta_guardiao_id_guardiao_id_fk",
+          "tableFrom": "resposta",
+          "tableTo": "guardiao",
+          "columnsFrom": [
+            "guardiao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "resposta_alerta_id_unique": {
+          "name": "resposta_alerta_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "alerta_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.canal_mensagem": {
+      "name": "canal_mensagem",
+      "schema": "public",
+      "values": [
+        "whatsapp",
+        "sms",
+        "ligacao",
+        "email",
+        "rede_social",
+        "outro"
+      ]
+    },
+    "public.decisao_guardiao": {
+      "name": "decisao_guardiao",
+      "schema": "public",
+      "values": [
+        "bloquear",
+        "liberar"
+      ]
+    },
+    "public.nivel_risco": {
+      "name": "nivel_risco",
+      "schema": "public",
+      "values": [
+        "baixo",
+        "medio",
+        "alto"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

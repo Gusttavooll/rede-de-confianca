@@ -1,6 +1,6 @@
 // Tabelas do fluxo de proteção: contato suspeito (a "rede"), alerta e resposta do guardião.
 import { sql } from 'drizzle-orm';
-import { check, integer, numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, numeric, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { guardiao, protegido } from './usuarios.js';
 
 // Valores fechados: o banco recusa qualquer coisa fora destas listas.
@@ -46,7 +46,11 @@ export const alerta = pgTable(
     sinais: text('sinais').array().notNull().default(sql`'{}'::text[]`), // ex.: ["urgência", "número novo"]
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check('valor_pedido_positivo', sql`${t.valorPedido} IS NULL OR ${t.valorPedido} > 0`)],
+  (t) => [
+    check('valor_pedido_positivo', sql`${t.valorPedido} IS NULL OR ${t.valorPedido} > 0`),
+    // O painel do guardião lista "alertas deste protegido, mais recentes primeiro": este índice evita varrer a tabela.
+    index('alerta_protegido_criado_idx').on(t.protegidoId, t.criadoEm.desc()),
+  ],
 );
 
 // Resposta: a decisão do guardião sobre um alerta. A IA só sugere; quem decide é a pessoa.
