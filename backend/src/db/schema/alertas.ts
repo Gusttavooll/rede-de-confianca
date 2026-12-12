@@ -55,15 +55,16 @@ export const alerta = pgTable(
 
 // Resposta: a decisão do guardião sobre um alerta. A IA só sugere; quem decide é a pessoa.
 // Um alerta tem no máximo UMA decisão (unique em alerta_id). Sem resposta = alerta pendente.
+// Quem pode decidir (o guardião vinculado ao protegido do alerta) é checado pela rota de decisão.
 export const resposta = pgTable('resposta', {
   id: uuid('id').primaryKey().defaultRandom(),
   alertaId: uuid('alerta_id')
     .notNull()
     .unique()
     .references(() => alerta.id, { onDelete: 'cascade' }),
-  guardiaoId: uuid('guardiao_id')
-    .notNull()
-    .references(() => guardiao.id, { onDelete: 'cascade' }),
+  // Se a conta do guardião for apagada, a DECISÃO continua valendo (só perde o autor).
+  // Com cascade, um alerta já bloqueado voltaria a parecer pendente.
+  guardiaoId: uuid('guardiao_id').references(() => guardiao.id, { onDelete: 'set null' }),
   decisao: decisaoGuardiao('decisao').notNull(),
   comentario: text('comentario'), // ex.: "É golpe, não pague. Te ligo já."
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
