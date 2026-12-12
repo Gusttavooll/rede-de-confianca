@@ -20,6 +20,8 @@
     "typecheck": "tsc --noEmit && npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
     "evals": "tsx evals/run.ts",
+    "db:generate": "npm run db:generate -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
     "build": "npm run build --workspaces"
   },
   "devDependencies": {
