@@ -1,6 +1,6 @@
 // Analisador PROVISÓRIO, por palavras-chave. Existe só para a API funcionar de ponta a ponta
 // antes do agente com LLM (loop.ts). Devolve o mesmo contrato (classificacaoSchema) que o agente vai devolver.
-import { classificacaoSchema, type Analisador, type Classificacao } from './classificacao.js';
+import { VALOR_MAXIMO, classificacaoSchema, type Analisador, type Classificacao } from './classificacao.js';
 
 const SINAIS: { sinal: string; padrao: RegExp; desculpa?: string }[] = [
   {
@@ -28,11 +28,14 @@ function detectarCanal(texto: string): Classificacao['canal'] {
   return 'outro';
 }
 
+// Aceita "R$ 1250", "R$ 1.250", "R$ 1250,50" e "R$ 1.250,50".
+// A forma com pontos exige pelo menos um grupo de milhar; senão "1250" seria lido como "125".
 function detectarValor(texto: string): number | null {
-  const achado = /r\$\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?/.exec(texto);
+  const achado = /r\$\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?(?!\d)/.exec(texto);
   if (!achado?.[1]) return null;
   const valor = Number(`${achado[1].replaceAll('.', '')}.${achado[2] ?? '00'}`);
-  return valor > 0 ? valor : null;
+  // Valor impossível de guardar: melhor não informar do que quebrar a gravação.
+  return valor > 0 && valor <= VALOR_MAXIMO ? valor : null;
 }
 
 export const analisadorProvisorio: Analisador = async (mensagem) => {

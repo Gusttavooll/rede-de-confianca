@@ -87,6 +87,21 @@ describe('POST /api/alertas (pessoa protegida envia a mensagem)', () => {
   });
 });
 
+describe('valor que não cabe no banco', () => {
+  it('é tratado como falha de análise (503 com orientação), não como erro 500', async () => {
+    const { maria } = await cenario(async () => ({
+      canal: 'whatsapp',
+      desculpa: null,
+      valor_pedido: 10_000_000_000,
+      nivel_risco: 'alto',
+      sinais: [],
+    }));
+    const res = await enviar(maria);
+    expect(res.status).toBe(503);
+    expect(res.corpo.erro).toMatch(/não faça nenhum pagamento/);
+  });
+});
+
 describe('quem enxerga cada alerta', () => {
   it('a pessoa protegida e o seu guardião veem; outro guardião e outro protegido não', async () => {
     const { maria, ana, jose, carlos } = await cenario();

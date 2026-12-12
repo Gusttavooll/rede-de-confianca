@@ -29,6 +29,20 @@ describe('analisador provisório (palavras-chave)', () => {
     expect(c.sinais).toEqual([]);
   });
 
+  it.each([
+    ['me manda R$ 1250', 1250],
+    ['me manda R$ 1.250', 1250],
+    ['me manda R$ 1250,50', 1250.5],
+    ['me manda R$ 1.250,50', 1250.5],
+    ['me manda R$50', 50],
+  ])('lê o valor inteiro em "%s"', async (mensagem, esperado) => {
+    expect((await analisadorProvisorio(mensagem)).valor_pedido).toBe(esperado);
+  });
+
+  it('valor que não cabe no banco vira null em vez de quebrar a gravação', async () => {
+    expect((await analisadorProvisorio('me manda R$ 10.000.000.000')).valor_pedido).toBeNull();
+  });
+
   it('sempre devolve o contrato do structured output', async () => {
     const c = await analisadorProvisorio('qualquer texto');
     expect(classificacaoSchema.safeParse(c).success).toBe(true);
