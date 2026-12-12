@@ -39,7 +39,14 @@ export async function iniciarApi(opcoes: { analisador?: Analisador } = {}) {
     await banco.cliente.close();
   }
 
-  return { chamar, fechar, db: banco.db };
+  // Cria uma conta e devolve o token (atalho para os testes).
+  async function criarConta(perfil: 'protegido' | 'guardiao', email: string, nome = 'Pessoa Teste') {
+    const res = await chamar('POST', '/api/auth/cadastro', { corpo: { perfil, nome, email, senha: 'senha-segura-1' } });
+    if (res.status !== 201) throw new Error(`cadastro falhou: ${JSON.stringify(res.corpo)}`);
+    return { token: res.corpo.token as string, id: (res.corpo.usuario as { id: string }).id };
+  }
+
+  return { chamar, fechar, criarConta, db: banco.db };
 }
 
 export type Api = Awaited<ReturnType<typeof iniciarApi>>;
