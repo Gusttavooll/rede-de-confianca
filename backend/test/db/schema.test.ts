@@ -53,6 +53,11 @@ describe('protegido e guardião', () => {
     await criarProtegido('maria@exemplo.com');
     await esperarErroDoBanco(criarProtegido('maria@exemplo.com'), ERRO.unico);
   });
+
+  it('recusa dois guardiões com o mesmo e-mail', async () => {
+    await criarGuardiao('ana@exemplo.com');
+    await esperarErroDoBanco(criarGuardiao('ana@exemplo.com'), ERRO.unico);
+  });
 });
 
 describe('vínculo', () => {
@@ -96,6 +101,16 @@ describe('alerta', () => {
     await esperarErroDoBanco(
       banco.db.execute(
         sql`insert into alerta (protegido_id, mensagem, nivel_risco) values (${p.id}, 'teste', 'altissimo')`,
+      ),
+      ERRO.valorInvalido,
+    );
+  });
+
+  it('recusa canal fora da lista', async () => {
+    const p = await criarProtegido();
+    await esperarErroDoBanco(
+      banco.db.execute(
+        sql`insert into alerta (protegido_id, mensagem, nivel_risco, canal) values (${p.id}, 'teste', 'alto', 'pombo_correio')`,
       ),
       ERRO.valorInvalido,
     );
@@ -172,5 +187,30 @@ describe('resposta do guardião', () => {
       banco.db.insert(resposta).values({ alertaId: a.id, guardiaoId: g.id, decisao: 'liberar' }),
       ERRO.unico,
     );
+  });
+
+  it('recusa decisão fora de bloquear/liberar', async () => {
+    const p = await criarProtegido();
+    const g = await criarGuardiao();
+    const a = await criarAlerta(p.id);
+    await esperarErroDoBanco(
+      banco.db.execute(
+        sql`insert into resposta (alerta_id, guardiao_id, decisao) values (${a.id}, ${g.id}, 'talvez')`,
+      ),
+      ERRO.valorInvalido,
+    );
+  });
+
+  it('apagar o guardião mantém a decisão já tomada (o alerta não volta a ficar pendente)', async () => {
+    const p = await criarProtegido();
+    const g = await criarGuardiao();
+    const a = await criarAlerta(p.id);
+    await banco.db.insert(resposta).values({ alertaId: a.id, guardiaoId: g.id, decisao: 'bloquear' });
+
+    await banco.db.delete(guardiao).where(eq(guardiao.id, g.id));
+
+    const [r] = await banco.db.select().from(resposta).where(eq(resposta.alertaId, a.id));
+    expect(r?.decisao).toBe('bloquear');
+    expect(r?.guardiaoId).toBeNull();
   });
 });
