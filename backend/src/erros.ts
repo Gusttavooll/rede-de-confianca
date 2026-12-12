@@ -2,6 +2,7 @@
 // { "erro": "mensagem para a pessoa", "detalhes"?: [...] }
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { codigoErroPg } from './db/tipos.js';
 
 // Erro "esperado", com status HTTP e mensagem que pode ser mostrada para quem usa.
 export class ErroHttp extends Error {
@@ -16,7 +17,16 @@ export class ErroHttp extends Error {
 
 export const naoEncontrado = (o_que: string) => new ErroHttp(404, `${o_que} não encontrado.`);
 
-export const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, _next) => {
+// O que pode ir para o log de um erro inesperado: só o tipo e o código do PostgreSQL.
+// NUNCA a mensagem, a stack ou o "cause": erros do Drizzle trazem os parâmetros do SQL
+// (e-mail, hash da senha, texto da mensagem suspeita).
+export function resumoDoErro(erro: unknown): { tipo: string; codigoPg?: string } {
+  const tipo = erro instanceof Error ? erro.name : typeof erro;
+  const codigoPg = codigoErroPg(erro);
+  return codigoPg ? { tipo, codigoPg } : { tipo };
+}
+
+export const tratarErros: ErrorRequestHandler = (erro: unknown, req, res, _next) => {
   // Dados de entrada inválidos (validação com zod).
   if (erro instanceof ZodError) {
     res.status(400).json({
@@ -43,7 +53,7 @@ export const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, _next
     }
   }
 
-  // Erro inesperado: registra no log do servidor, mas não expõe detalhes internos.
-  console.error('[erro inesperado]', erro);
+  // Erro inesperado: registra só o mínimo para diagnóstico e não expõe detalhes internos na resposta.
+  console.error('[erro inesperado]', { rota: `${req.method} ${req.path}`, ...resumoDoErro(erro) });
   res.status(500).json({ erro: 'Erro interno. Tente de novo em instantes.' });
 };

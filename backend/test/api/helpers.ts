@@ -36,7 +36,7 @@ export async function iniciarApi(opcoes: { analisador?: Analisador } = {}) {
 
   async function fechar() {
     await new Promise<void>((ok) => servidor.close(() => ok()));
-    await banco.cliente.close();
+    if (!banco.cliente.closed) await banco.cliente.close();
   }
 
   // Cria uma conta e devolve o token (atalho para os testes).
@@ -46,7 +46,12 @@ export async function iniciarApi(opcoes: { analisador?: Analisador } = {}) {
     return { token: res.corpo.token as string, id: (res.corpo.usuario as { id: string }).id };
   }
 
-  return { chamar, fechar, criarConta, db: banco.db };
+  // Simula o banco caindo (para testar erros inesperados).
+  async function derrubarBanco() {
+    await banco.cliente.close();
+  }
+
+  return { chamar, fechar, criarConta, derrubarBanco, db: banco.db };
 }
 
 export type Api = Awaited<ReturnType<typeof iniciarApi>>;

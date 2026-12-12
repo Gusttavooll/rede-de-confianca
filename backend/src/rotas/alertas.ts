@@ -9,7 +9,7 @@ import { exigirLogin, usuarioLogado } from '../auth/middleware.js';
 import type { UsuarioLogado } from '../auth/token.js';
 import { alerta, contatoSuspeito, protegido, resposta, vinculo } from '../db/schema/index.js';
 import { ERRO_PG_UNICO, codigoErroPg, type Db } from '../db/tipos.js';
-import { ErroHttp, naoEncontrado } from '../erros.js';
+import { ErroHttp, naoEncontrado, resumoDoErro } from '../erros.js';
 import { normalizarContato } from '../servicos/contato.js';
 
 const novoAlertaSchema = z.object({
@@ -119,7 +119,7 @@ export function rotasAlertas({ db, analisador, segredoJwt }: Dependencias) {
       // Valida a saída do analisador com o schema: formato errado não entra no banco.
       classificacao = classificacaoSchema.parse(await analisador(mensagem));
     } catch (erro) {
-      console.error('[analise] falhou', erro);
+      console.error('[analise] falhou', resumoDoErro(erro));
       throw new ErroHttp(
         503,
         'Não conseguimos analisar a mensagem agora. Por segurança, não faça nenhum pagamento e tente de novo em instantes.',
