@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { verificar_links } from '../../agent/tools/verificar_links.js';
 
 type Link = { link: string; dominio?: string; sinais: string[]; suspeito: boolean };
@@ -54,6 +54,30 @@ describe('verificar_links', () => {
     const r = await verificar_links.execute({ links: Array.from({ length: 15 }, (_, i) => `bit.ly/x${i}`) });
     expect(r).toMatchObject({ ok: true, links_ignorados: 5 });
     expect((r as unknown as { links: unknown[] }).links).toHaveLength(10);
+  });
+
+  it('nem 60 links nem um link gigante fazem a tool recusar a consulta', async () => {
+    const muitos = await verificar_links.execute({ links: Array.from({ length: 60 }, (_, i) => `bit.ly/x${i}`) });
+    expect(muitos).toMatchObject({ ok: true, links_ignorados: 50 });
+    const gigante = await verificar_links.execute({ links: [`https://golpe.xyz/${'a'.repeat(5000)}`] });
+    expect(gigante).toMatchObject({ ok: true, algum_suspeito: true });
+  });
+
+  it('ponto final no endereço não engana a verificação', async () => {
+    const [encurtado, oficial] = await analisar('https://bit.ly./x', 'https://www.itau.com.br./atendimento');
+    expect(encurtado?.sinais.join(' | ')).toMatch(/encurtado/);
+    expect(oficial).toMatchObject({ suspeito: false, sinais: [] });
+  });
+
+  it('erro interno vira ok: false, sem lançar exceção', async () => {
+    const espiao = vi.spyOn(URL.prototype, 'hostname', 'get').mockImplementation(() => {
+      throw new Error('falha simulada');
+    });
+    try {
+      expect(await verificar_links.execute({ links: ['https://exemplo.com'] })).toEqual({ ok: false, erro: 'falha ao analisar os links' });
+    } finally {
+      espiao.mockRestore();
+    }
   });
 
   it('argumento inválido devolve ok: false em vez de lançar erro', async () => {

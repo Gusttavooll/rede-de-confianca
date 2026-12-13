@@ -34,7 +34,8 @@ function analisarLink(link: string): { [chave: string]: ValorJson } {
     return { link, valido: false, sinais: ['não parece um endereço válido'], suspeito: true };
   }
 
-  const host = url.hostname.toLowerCase();
+  // "bit.ly." e "bit.ly" são o mesmo site (o ponto final só marca nome DNS completo): remove antes de comparar.
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '');
   const sinais: string[] = [];
 
   if (ENCURTADORES.some((e) => host === e || host.endsWith(`.${e}`))) sinais.push('link encurtado esconde o destino real');
@@ -54,15 +55,16 @@ function analisarLink(link: string): { [chave: string]: ValorJson } {
   return { link, dominio: host, valido: true, sinais, suspeito: sinais.length > 0 };
 }
 
-// Analisa no máximo 10 links; uma mensagem com mais NÃO é recusada (senão o golpista poderia mandar
-// 11 links só para fazer a análise falhar): os excedentes são ignorados e isso é informado.
+// Analisa no máximo 10 links, de até 2000 caracteres cada. Uma mensagem com mais links (ou links
+// enormes) NÃO é recusada, senão o golpista poderia montá-la só para fazer a análise falhar: os
+// excedentes são ignorados e isso é informado. (A mensagem inteira já é limitada a 5000 caracteres.)
 const MAX_LINKS_ANALISADOS = 10;
+const MAX_CARACTERES_LINK = 2000;
 
 const parametros = z.object({
   links: z
-    .array(z.string().min(1).max(2000))
+    .array(z.string())
     .min(1)
-    .max(50)
     .describe('Os links ou endereços de site que aparecem na mensagem, copiados exatamente como estão'),
 });
 
@@ -77,8 +79,8 @@ export const verificar_links: ToolDoAgente = {
     if (!parsed.success) return { ok: false, erro: 'argumentos inválidos: informe "links" como lista de textos' };
 
     try {
-      const { links } = parsed.data;
-      const resultados = links.slice(0, MAX_LINKS_ANALISADOS).map(analisarLink);
+      const links = parsed.data.links.map((l) => l.trim()).filter((l) => l.length > 0);
+      const resultados = links.slice(0, MAX_LINKS_ANALISADOS).map((l) => analisarLink(l.slice(0, MAX_CARACTERES_LINK)));
       return {
         ok: true,
         algum_suspeito: resultados.some((r) => r.suspeito === true),

@@ -53,7 +53,8 @@ export const PADROES: Padrao[] = [
     id: 'pix_errado',
     nome: 'Pix "por engano" para devolver',
     indicios: /pix (errado|por engano)|transferi (errado|por engano)|devolve (o|meu) pix/,
-    como_confirmar: 'Não devolva por conta própria. Peça a devolução pelo próprio app do banco (MED), que identifica a transação real.',
+    como_confirmar:
+      'Não faça um Pix novo para "devolver". Confira no aplicativo oficial do seu banco se o dinheiro entrou mesmo; se entrou, use a opção de devolução dentro daquela transação recebida ou fale com o banco.',
   },
 ];
 

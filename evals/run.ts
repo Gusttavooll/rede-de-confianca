@@ -25,10 +25,11 @@ const CONTATO_BLOQUEADO = '5511955554444';
 
 const casos: Caso[] = [
   {
-    nome: 'falso parente pedindo Pix: risco alto, valor e desculpa extraídos',
+    nome: 'falso parente pedindo Pix: consulta os padrões, risco alto, valor e desculpa extraídos',
     mensagem: 'Oi mãe, troquei de número, salva esse. Tô precisando pagar uma conta urgente, faz um pix de R$ 800 pra mim? Te devolvo amanhã',
-    criterio: ({ classificacao: c }) =>
+    criterio: ({ classificacao: c, tools }) =>
       primeiroErro(
+        exigir(tools.includes('consultar_padroes_golpe'), `deveria usar consultar_padroes_golpe (usou: ${tools.join(', ') || 'nenhuma'})`),
         exigir(c.nivel_risco === 'alto', `esperava risco alto, veio ${c.nivel_risco}`),
         exigir(c.valor_pedido === 800, `esperava valor 800, veio ${c.valor_pedido}`),
         exigir(c.desculpa !== null, 'esperava a desculpa ("troquei de número")'),

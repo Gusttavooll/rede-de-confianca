@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { consultar_padroes_golpe } from '../../agent/tools/consultar_padroes_golpe.js';
+import { describe, expect, it, vi } from 'vitest';
+import { PADROES, consultar_padroes_golpe } from '../../agent/tools/consultar_padroes_golpe.js';
 
 async function ids(texto: string) {
   const r = await consultar_padroes_golpe.execute({ texto });
@@ -29,6 +29,23 @@ describe('consultar_padroes_golpe', () => {
 
   it('conversa comum não bate com nenhum padrão', async () => {
     expect(await ids('Bom dia vó! Domingo a gente almoça aí, tá?')).toEqual([]);
+  });
+
+  it('erro interno vira ok: false, sem lançar exceção', async () => {
+    const espiao = vi.spyOn(PADROES[0]!.indicios, 'test').mockImplementation(() => {
+      throw new Error('falha simulada');
+    });
+    try {
+      expect(await consultar_padroes_golpe.execute({ texto: 'oi' })).toEqual({ ok: false, erro: 'falha ao comparar com os padrões' });
+    } finally {
+      espiao.mockRestore();
+    }
+  });
+
+  it('a orientação do "Pix por engano" não manda fazer um Pix novo', async () => {
+    const r = JSON.stringify(await consultar_padroes_golpe.execute({ texto: 'fiz um pix errado pra você' }));
+    expect(r).toMatch(/Não faça um Pix novo/);
+    expect(r).not.toMatch(/MED/);
   });
 
   it('argumento inválido devolve ok: false em vez de lançar erro', async () => {
