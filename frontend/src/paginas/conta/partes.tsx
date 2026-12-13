@@ -3,7 +3,15 @@ import { useId, type ReactNode } from 'react';
 import type { Perfil } from '../../api/conta';
 import '../../estilo/app.css';
 
-export function Moldura({ aoVoltarAoInicio, children }: { aoVoltarAoInicio: () => void; children: ReactNode }) {
+export function Moldura({
+  aoVoltarAoInicio,
+  aoSair,
+  children,
+}: {
+  aoVoltarAoInicio: () => void;
+  aoSair?: () => void;
+  children: ReactNode;
+}) {
   return (
     <div className="app">
       <header className="topo">
@@ -11,6 +19,11 @@ export function Moldura({ aoVoltarAoInicio, children }: { aoVoltarAoInicio: () =
           <i aria-hidden="true" />
           Rede de Confiança
         </button>
+        {aoSair && (
+          <button type="button" className="sair" onClick={aoSair}>
+            Sair
+          </button>
+        )}
       </header>
       <main>
         <div className="cartao">{children}</div>

@@ -1,89 +1,115 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Sessao } from './api/conta';
 import { CriarConta } from './paginas/conta/CriarConta';
 import { Entrar } from './paginas/conta/Entrar';
 import { Moldura } from './paginas/conta/partes';
+import { primeiroNome } from './paginas/comum/textos';
 import { PaginaInicial } from './paginas/inicial/PaginaInicial';
+import { NovaMensagem } from './paginas/protegido/NovaMensagem';
+import { PainelProtegido } from './paginas/protegido/PainelProtegido';
+import { ResultadoAlerta } from './paginas/protegido/ResultadoAlerta';
 import { apagarSessao, carregarSessao, salvarSessao } from './sessao';
 
-// Cada tela tem um endereço (#/entrar...), assim o botão Voltar do navegador funciona.
-type Tela = 'inicio' | 'entrar' | 'criar-conta' | 'painel';
-const TELAS: Tela[] = ['inicio', 'entrar', 'criar-conta', 'painel'];
+// Cada tela tem um endereço (#/entrar, #/alerta/<id>...), assim o botão Voltar do navegador funciona.
+type Rota =
+  | { tela: 'inicio' }
+  | { tela: 'entrar' }
+  | { tela: 'criar-conta' }
+  | { tela: 'painel' }
+  | { tela: 'nova-mensagem' }
+  | { tela: 'alerta'; id: string };
 
-function telaDoEndereco(): Tela {
-  const nome = window.location.hash.replace(/^#\/?/, '');
-  return TELAS.find((t) => t === nome) ?? 'inicio';
+function rotaDoEndereco(): Rota {
+  const [nome = '', id] = window.location.hash.replace(/^#\/?/, '').split('/');
+  if (nome === 'alerta' && id) return { tela: 'alerta', id: decodeURIComponent(id) };
+  if (nome === 'entrar' || nome === 'criar-conta' || nome === 'painel' || nome === 'nova-mensagem') {
+    return { tela: nome };
+  }
+  return { tela: 'inicio' };
 }
 
-function irPara(tela: Tela) {
-  window.location.hash = tela === 'inicio' ? '' : `/${tela}`;
+function irPara(rota: Rota) {
+  window.location.hash =
+    rota.tela === 'inicio' ? '' : rota.tela === 'alerta' ? `/alerta/${encodeURIComponent(rota.id)}` : `/${rota.tela}`;
 }
 
 export function App() {
-  const [tela, setTela] = useState<Tela>(telaDoEndereco);
+  const [rota, setRota] = useState<Rota>(rotaDoEndereco);
   const [sessao, setSessao] = useState<Sessao | null>(carregarSessao);
 
   useEffect(() => {
-    const aoMudarEndereco = () => setTela(telaDoEndereco());
+    const aoMudarEndereco = () => setRota(rotaDoEndereco());
     window.addEventListener('hashchange', aoMudarEndereco);
     return () => window.removeEventListener('hashchange', aoMudarEndereco);
   }, []);
 
+  const chaveRota = rota.tela === 'alerta' ? `alerta/${rota.id}` : rota.tela;
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [tela]);
+  }, [chaveRota]);
 
   const concluirLogin = (nova: Sessao) => {
     salvarSessao(nova);
     setSessao(nova);
-    irPara('painel');
+    irPara({ tela: 'painel' });
   };
 
-  const sair = () => {
+  // Estável: as telas usam aoSair dentro de efeitos (sessão expirada).
+  const sair = useCallback(() => {
     apagarSessao();
     setSessao(null);
-    irPara('inicio');
-  };
+    irPara({ tela: 'inicio' });
+  }, []);
 
-  // Quem já está logado não precisa ver as telas de entrar e criar conta.
-  const comLogin = (destino: Tela) => () => irPara(sessao ? 'painel' : destino);
+  const painel = () => irPara({ tela: 'painel' });
 
-  if (tela === 'inicio') {
-    return <PaginaInicial aoEntrar={comLogin('entrar')} aoCriarConta={comLogin('criar-conta')} />;
+  if (rota.tela === 'inicio') {
+    const destino = (tela: 'entrar' | 'criar-conta') => () => irPara(sessao ? { tela: 'painel' } : { tela });
+    return <PaginaInicial aoEntrar={destino('entrar')} aoCriarConta={destino('criar-conta')} />;
   }
 
-  // Logado, qualquer tela que não seja a inicial leva ao painel.
-  if (sessao) {
-    // Provisório: as telas do protegido e do guardião chegam nos próximos commits desta branch.
-    return (
-      <Moldura aoVoltarAoInicio={() => irPara('inicio')}>
-        <h1>Olá, {sessao.usuario.nome.split(' ')[0]}!</h1>
-        <p className="apoio">
-          Você entrou como {sessao.usuario.perfil === 'protegido' ? 'pessoa protegida' : 'familiar (guardião)'}. As
-          próximas telas estão em construção.
-        </p>
-        <button type="button" className="botao secundario" onClick={sair}>
-          Sair
-        </button>
-      </Moldura>
-    );
-  }
-
-  if (tela === 'criar-conta') {
-    return (
-      <CriarConta
+  if (!sessao) {
+    const inicio = () => irPara({ tela: 'inicio' });
+    return rota.tela === 'criar-conta' ? (
+      <CriarConta aoConcluir={concluirLogin} aoIrParaEntrar={() => irPara({ tela: 'entrar' })} aoVoltarAoInicio={inicio} />
+    ) : (
+      <Entrar
         aoConcluir={concluirLogin}
-        aoIrParaEntrar={() => irPara('entrar')}
-        aoVoltarAoInicio={() => irPara('inicio')}
+        aoIrParaCriarConta={() => irPara({ tela: 'criar-conta' })}
+        aoVoltarAoInicio={inicio}
       />
     );
   }
 
+  if (sessao.usuario.perfil === 'protegido') {
+    if (rota.tela === 'nova-mensagem') {
+      return (
+        <NovaMensagem
+          sessao={sessao}
+          aoConcluir={(a) => irPara({ tela: 'alerta', id: a.id })}
+          aoVoltar={painel}
+          aoSair={sair}
+        />
+      );
+    }
+    if (rota.tela === 'alerta') {
+      return <ResultadoAlerta key={rota.id} sessao={sessao} id={rota.id} aoVoltar={painel} aoSair={sair} />;
+    }
+    return (
+      <PainelProtegido
+        sessao={sessao}
+        aoSair={sair}
+        aoNovaMensagem={() => irPara({ tela: 'nova-mensagem' })}
+        aoAbrirAlerta={(id) => irPara({ tela: 'alerta', id })}
+      />
+    );
+  }
+
+  // Provisório: as telas do guardião chegam no próximo commit desta branch.
   return (
-    <Entrar
-      aoConcluir={concluirLogin}
-      aoIrParaCriarConta={() => irPara('criar-conta')}
-      aoVoltarAoInicio={() => irPara('inicio')}
-    />
+    <Moldura aoVoltarAoInicio={painel} aoSair={sair}>
+      <h1>Olá, {primeiroNome(sessao.usuario.nome)}!</h1>
+      <p className="apoio">Você entrou como familiar (guardião). As suas telas estão em construção.</p>
+    </Moldura>
   );
 }
