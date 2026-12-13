@@ -8,7 +8,7 @@ import { PainelProtegido } from './PainelProtegido';
 const sessao = SESSAO_OK as Sessao;
 
 function montar() {
-  const props = { aoSair: vi.fn(), aoNovaMensagem: vi.fn(), aoAbrirAlerta: vi.fn() };
+  const props = { aoSair: vi.fn(), aoNovaMensagem: vi.fn(), aoConferirSite: vi.fn(), aoAbrirAlerta: vi.fn() };
   render(<PainelProtegido sessao={sessao} {...props} />);
   return { ...props, usuario: userEvent.setup() };
 }
@@ -59,10 +59,12 @@ describe('Painel da pessoa protegida', () => {
       { status: 200, corpo: { guardiao: GUARDIAO_OK } },
       { status: 200, corpo: { alertas: [alertaFalso(), alertaFalso({ id: 'a2', status: 'bloqueado' })] } },
     );
-    const { usuario, aoNovaMensagem, aoAbrirAlerta } = montar();
+    const { usuario, aoNovaMensagem, aoConferirSite, aoAbrirAlerta } = montar();
 
     await usuario.click(await screen.findByRole('button', { name: /Recebi uma mensagem estranha/ }));
     expect(aoNovaMensagem).toHaveBeenCalled();
+    await usuario.click(screen.getByRole('button', { name: /Conferir um site ou link/ }));
+    expect(aoConferirSite).toHaveBeenCalled();
     expect(screen.getByText('Ana Souza')).toBeInTheDocument();
     expect(screen.getByText('Esperando a família')).toBeInTheDocument();
     expect(screen.getByText('Família bloqueou')).toBeInTheDocument();

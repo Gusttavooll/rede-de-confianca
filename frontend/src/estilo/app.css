@@ -167,3 +167,14 @@
   .app .botao.grande{font-size:18px}
   .app .risco h1{font-size:24px}
 }
+
+/* Conferir um site ou link */
+.app .botao.grande + .botao.grande{margin-top:10px}
+.app .risco .titulo-risco{font-size:24px;line-height:1.2;margin:8px 0 6px;color:inherit}
+.app .dominio{font-weight:800;font-size:19px;word-break:break-all}
+.app .acoes{display:grid;gap:10px;margin-top:24px}
+.app .links-conferidos{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.app .links-conferidos > li{display:grid;gap:4px;margin:0}
+.app .links-conferidos > li.suspeito{border-color:#F4C7C3;background:var(--white)}
+.app .links-conferidos .sinais{margin-top:6px}
+.app .sem-sinais{color:var(--muted);font-size:15px}

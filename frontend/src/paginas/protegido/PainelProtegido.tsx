@@ -12,12 +12,13 @@ type Props = {
   sessao: Sessao;
   aoSair: () => void;
   aoNovaMensagem: () => void;
+  aoConferirSite: () => void;
   aoAbrirAlerta: (id: string) => void;
 };
 
 const mensagemDoErro = (erro: unknown) => (erro instanceof ErroApi ? erro.message : SEM_CONEXAO);
 
-export function PainelProtegido({ sessao, aoSair, aoNovaMensagem, aoAbrirAlerta }: Props) {
+export function PainelProtegido({ sessao, aoSair, aoNovaMensagem, aoConferirSite, aoAbrirAlerta }: Props) {
   const { token } = sessao;
   // undefined = carregando; null = ainda não escolheu.
   const [guardiao, setGuardiao] = useState<Guardiao | null | undefined>(undefined);
@@ -80,6 +81,12 @@ export function PainelProtegido({ sessao, aoSair, aoNovaMensagem, aoAbrirAlerta 
               ✉
             </span>
             Recebi uma mensagem estranha
+          </button>
+          <button type="button" className="botao secundario grande" onClick={aoConferirSite}>
+            <span aria-hidden="true" className="icone">
+              🔗
+            </span>
+            Conferir um site ou link
           </button>
           <MeuGuardiao
             guardiao={guardiao}

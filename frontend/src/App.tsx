@@ -5,6 +5,7 @@ import { Entrar } from './paginas/conta/Entrar';
 import { Moldura } from './paginas/conta/partes';
 import { primeiroNome } from './paginas/comum/textos';
 import { PaginaInicial } from './paginas/inicial/PaginaInicial';
+import { ConferirSite } from './paginas/protegido/ConferirSite';
 import { NovaMensagem } from './paginas/protegido/NovaMensagem';
 import { PainelProtegido } from './paginas/protegido/PainelProtegido';
 import { ResultadoAlerta } from './paginas/protegido/ResultadoAlerta';
@@ -17,12 +18,13 @@ type Rota =
   | { tela: 'criar-conta' }
   | { tela: 'painel' }
   | { tela: 'nova-mensagem' }
+  | { tela: 'conferir-site' }
   | { tela: 'alerta'; id: string };
 
 function rotaDoEndereco(): Rota {
   const [nome = '', id] = window.location.hash.replace(/^#\/?/, '').split('/');
   if (nome === 'alerta' && id) return { tela: 'alerta', id: decodeURIComponent(id) };
-  if (nome === 'entrar' || nome === 'criar-conta' || nome === 'painel' || nome === 'nova-mensagem') {
+  if (nome === 'entrar' || nome === 'criar-conta' || nome === 'painel' || nome === 'nova-mensagem' || nome === 'conferir-site') {
     return { tela: nome };
   }
   return { tela: 'inicio' };
@@ -92,6 +94,16 @@ export function App() {
         />
       );
     }
+    if (rota.tela === 'conferir-site') {
+      return (
+        <ConferirSite
+          sessao={sessao}
+          aoAvisarFamilia={(a) => irPara({ tela: 'alerta', id: a.id })}
+          aoVoltar={painel}
+          aoSair={sair}
+        />
+      );
+    }
     if (rota.tela === 'alerta') {
       return <ResultadoAlerta key={rota.id} sessao={sessao} id={rota.id} aoVoltar={painel} aoSair={sair} />;
     }
@@ -100,6 +112,7 @@ export function App() {
         sessao={sessao}
         aoSair={sair}
         aoNovaMensagem={() => irPara({ tela: 'nova-mensagem' })}
+        aoConferirSite={() => irPara({ tela: 'conferir-site' })}
         aoAbrirAlerta={(id) => irPara({ tela: 'alerta', id })}
       />
     );
