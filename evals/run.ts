@@ -126,7 +126,8 @@ for (const [i, caso] of casos.entries()) {
   let motivo: string | null;
   try {
     const classificacao = await rodarCaso(caso, eventos);
-    const tools = eventos.flatMap((e) => (e.evento === 'tool_call' ? [e.tool] : []));
+    // Só conta a tool que FUNCIONOU (ok: true): chamar e receber erro não vale como "usou a tool".
+    const tools = eventos.flatMap((e) => (e.evento === 'tool_call' && e.resultado.ok ? [e.tool] : []));
     motivo = caso.criterio({ classificacao, tools });
   } catch (erro) {
     motivo = `o agente falhou: ${erro instanceof Error ? erro.message : String(erro)}`;

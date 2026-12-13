@@ -249,10 +249,31 @@ describe('prazo total da análise', () => {
       execute: () => new Promise<ResultadoTool>(() => {}),
     };
     const modelo = modeloComRoteiro([pedirTool('c1', 'travada', {})], [responder(GOLPE)]);
-    const agente = criarAgente({ modelo, tools: [travada], registrar: () => {}, tempoMaximoMs: 50 });
+    const eventos: EventoAgente[] = [];
+    const agente = criarAgente({ modelo, tools: [travada], registrar: (e) => eventos.push(e), tempoMaximoMs: 50 });
 
     const inicio = Date.now();
     await expect(agente(ENTRADA)).rejects.toBeInstanceOf(ErroAgente);
     expect(Date.now() - inicio).toBeLessThan(2000);
+    // A chamada que estourou o prazo também fica no log.
+    expect(eventos).toEqual([
+      { evento: 'tool_call', iteracao: 1, tool: 'travada', argumentos: {}, resultado: { ok: false, erro: 'prazo da análise esgotado' } },
+    ]);
+  });
+
+  it('o loop entrega à tool o contexto da análise (contato do alerta), que o modelo não controla', async () => {
+    let recebido: unknown;
+    const espia: ToolDoAgente = {
+      name: 'espia',
+      description: 'guarda o contexto',
+      parameters: z.object({}),
+      execute: async (_args, contexto) => {
+        recebido = contexto;
+        return { ok: true };
+      },
+    };
+    const modelo = modeloComRoteiro([pedirTool('c1', 'espia', {})], [responder(GOLPE)]);
+    await criarAgente({ modelo, tools: [espia], registrar: () => {} })(ENTRADA);
+    expect(recebido).toEqual({ contato: '5511988887777' });
   });
 });

@@ -44,6 +44,8 @@ O agente classifica mensagens suspeitas usando tools próprias e devolve a class
 - (−) O plano gratuito tem limite de pedidos por minuto. As evals rodam em sequência, com pausa de 3 s entre os casos (7 casos, cerca de 14 chamadas); se o provedor recusar por cota, esperam 60 s e tentam o caso de novo uma vez. Rodar as evals muitas vezes seguidas estoura o limite por minuto (aconteceu em 13/12).
 - (−) O modelo pode ficar lento ou indisponível. A análise inteira tem limite de 45 s (todas as voltas do loop juntas); se a análise falhar, a API responde 503 orientando a não pagar e não grava nada (regra do produto).
 
+- (−) **Cota compartilhada (limitação conhecida)**: a cota do plano gratuito é uma só para todas as famílias. O limite de 10 análises por minuto é por conta, e o cadastro é aberto; várias contas falsas juntas ainda conseguiriam esgotar a cota, e aí todas as análises respondem 503 até ela voltar. A defesa completa exige verificar a identidade no cadastro (e-mail confirmado), fora do prazo do MVP. Para uso real: plano pago, verificação de e-mail e limite global de gasto.
+
 ## Alternativas consideradas
 
 - **`gemini-3.5-flash`** (o primeiro escolhido): mesma qualidade nas classificações de teste, mas latência de 30 s ou mais no plano gratuito na hora da medição.

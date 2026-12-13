@@ -63,6 +63,14 @@ describe('verificar_links', () => {
     expect(gigante).toMatchObject({ ok: true, algum_suspeito: true });
   });
 
+  it('link longo NÃO é cortado (cortar mudaria o site de destino): vira suspeito', async () => {
+    const p = 'https://www.itau.com.br';
+    const [l] = await analisar(`${p}${'.'.repeat(2000 - p.length)}@golpe.xyz/x`);
+    expect(l).toMatchObject({ suspeito: true });
+    expect(l?.dominio).toBeUndefined(); // não afirma que o destino é o Itaú
+    expect(l?.sinais.join(' | ')).toMatch(/longo demais/);
+  });
+
   it('ponto final no endereço não engana a verificação', async () => {
     const [encurtado, oficial] = await analisar('https://bit.ly./x', 'https://www.itau.com.br./atendimento');
     expect(encurtado?.sinais.join(' | ')).toMatch(/encurtado/);

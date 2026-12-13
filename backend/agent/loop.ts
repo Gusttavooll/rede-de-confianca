@@ -9,7 +9,7 @@
 import { generateText, Output, tool, type LanguageModel, type ModelMessage, type ToolResultPart } from 'ai';
 import { classificacaoSchema, type Analisador, type Classificacao } from './classificacao.js';
 import { carregarPrompt, neutralizarMarcacao, preencherPrompt } from './prompts.js';
-import type { ResultadoTool, ToolDoAgente } from './tools/tipos.js';
+import type { ContextoAnalise, ResultadoTool, ToolDoAgente } from './tools/tipos.js';
 
 export const MAX_ITERACOES = 5;
 // Tempo TOTAL de uma análise (todas as voltas juntas) e tamanho máximo de cada resposta do modelo.
@@ -81,10 +81,10 @@ function antesDoPrazo<T>(promessa: Promise<T>, prazo: AbortSignal): Promise<T> {
   });
 }
 
-async function executarTool(t: ToolDoAgente | undefined, nome: string, args: unknown): Promise<ResultadoTool> {
+async function executarTool(t: ToolDoAgente | undefined, nome: string, args: unknown, contexto: ContextoAnalise): Promise<ResultadoTool> {
   if (!t) return { ok: false, erro: `tool "${nome}" não existe` };
   try {
-    return await t.execute(args);
+    return await t.execute(args, contexto);
   } catch {
     // As tools já não lançam erro, mas o loop não confia nisso.
     return { ok: false, erro: `falha inesperada na tool "${nome}"` };
@@ -116,6 +116,7 @@ export function criarAgente(opcoes: {
     ];
 
     const prazo = AbortSignal.timeout(tempoMaximoMs);
+    const contexto: ContextoAnalise = { contato };
 
     for (let iteracao = 1; iteracao <= MAX_ITERACOES; iteracao++) {
       const ultima = iteracao === MAX_ITERACOES;
@@ -147,7 +148,14 @@ export function criarAgente(opcoes: {
       // 2 e 3. Executa cada tool pedida (com log) e 4. devolve os resultados ao modelo.
       const resultados: ToolResultPart[] = [];
       for (const chamada of passo.toolCalls) {
-        const resultado = await antesDoPrazo(executarTool(porNome.get(chamada.toolName), chamada.toolName, chamada.input), prazo);
+        let resultado: ResultadoTool;
+        try {
+          resultado = await antesDoPrazo(executarTool(porNome.get(chamada.toolName), chamada.toolName, chamada.input, contexto), prazo);
+        } catch (erro) {
+          // Prazo esgotado durante a tool: registra a chamada mesmo assim e encerra a análise (503).
+          registrar({ evento: 'tool_call', iteracao, tool: chamada.toolName, argumentos: chamada.input, resultado: { ok: false, erro: 'prazo da análise esgotado' } });
+          throw erro;
+        }
         registrar({ evento: 'tool_call', iteracao, tool: chamada.toolName, argumentos: chamada.input, resultado });
         resultados.push({
           type: 'tool-result',
