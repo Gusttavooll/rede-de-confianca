@@ -32,3 +32,14 @@ export async function escolherGuardiao(token: string, emailGuardiao: string): Pr
 export async function removerGuardiao(token: string): Promise<void> {
   await chamarApi('/vinculos', { metodo: 'DELETE', token });
 }
+
+export type Protegido = { id: string; nome: string; email: string };
+
+// Pessoas que escolheram quem está logado (guardião) como familiar.
+export async function listarProtegidos(token: string): Promise<Protegido[]> {
+  const dados = await chamarApi('/vinculos', { token });
+  if (!ehObjeto(dados) || !Array.isArray(dados.protegidos)) throw respostaEstranha();
+  const lista = dados.protegidos.map(lerGuardiao);
+  if (lista.some((p) => p === null)) throw respostaEstranha();
+  return lista as Protegido[];
+}

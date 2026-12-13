@@ -180,3 +180,29 @@
 .app .sem-sinais{color:var(--muted);font-size:15px}
 .app .links-conferidos > li.oficial{border-color:var(--mint-200);background:var(--baixo-fundo)}
 .app .selo-oficial{color:var(--baixo);font-weight:800;font-size:16px}
+
+/* Familiar (guardião) */
+.app .secao.primeira{margin-top:20px}
+.app .contador{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;
+  background:var(--alto);color:#fff;font-size:15px;vertical-align:2px}
+.app .caixa.vazio{color:var(--muted);margin:0}
+.app .lista-alertas .quem{display:block;font-size:15px;font-weight:800;color:var(--muted)}
+.app .chip.risco-alto{background:var(--alto-fundo);color:var(--alto)}
+.app .chip.risco-medio{background:var(--medio-fundo);color:var(--medio)}
+.app .chip.risco-baixo{background:var(--baixo-fundo);color:var(--baixo)}
+.app .mensagem-recebida{margin:0;padding:14px 16px;border-left:4px solid var(--mint-200);background:var(--mint-50);
+  border-radius:0 12px 12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.app .caixa.alerta-rede{border-color:#F4C7C3;background:var(--alto-fundo);color:var(--alto)}
+.app .botoes-decisao{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.app .botao.bloquear,.app .botao.liberar{color:#fff;font-size:19px;letter-spacing:.02em;text-transform:uppercase}
+.app .botoes-decisao .botao{min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.app .botoes-decisao .botao span{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;opacity:.92}
+.app .botao.bloquear{background:var(--alto)}
+.app .botao.liberar{background:var(--green-500)}
+.app .botao.bloquear:disabled,.app .botao.liberar:disabled{opacity:.7;cursor:wait}
+.app .caixa.confirmar{background:var(--white);display:grid;gap:12px}
+.app .caixa.confirmar h2{margin:0}
+.app .caixa.confirmar.bloquear{border-color:#F4C7C3}
+.app .caixa.confirmar.liberar{border-color:var(--mint-200)}
+.app .caixa.confirmar textarea{min-height:90px}
+@media (max-width:360px){.app .botoes-decisao{grid-template-columns:1fr}}

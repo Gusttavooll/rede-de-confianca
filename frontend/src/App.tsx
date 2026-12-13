@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Sessao } from './api/conta';
 import { CriarConta } from './paginas/conta/CriarConta';
 import { Entrar } from './paginas/conta/Entrar';
-import { Moldura } from './paginas/conta/partes';
-import { primeiroNome } from './paginas/comum/textos';
+import { DecidirAlerta } from './paginas/guardiao/DecidirAlerta';
+import { PainelGuardiao } from './paginas/guardiao/PainelGuardiao';
 import { PaginaInicial } from './paginas/inicial/PaginaInicial';
 import { ConferirSite } from './paginas/protegido/ConferirSite';
 import { NovaMensagem } from './paginas/protegido/NovaMensagem';
@@ -118,11 +118,9 @@ export function App() {
     );
   }
 
-  // Provisório: as telas do guardião chegam no próximo commit desta branch.
-  return (
-    <Moldura aoVoltarAoInicio={painel} aoSair={sair}>
-      <h1>Olá, {primeiroNome(sessao.usuario.nome)}!</h1>
-      <p className="apoio">Você entrou como familiar (guardião). As suas telas estão em construção.</p>
-    </Moldura>
-  );
+  // Familiar (guardião): painel com os alertas e a tela de decidir.
+  if (rota.tela === 'alerta') {
+    return <DecidirAlerta key={rota.id} sessao={sessao} id={rota.id} aoVoltar={painel} aoSair={sair} />;
+  }
+  return <PainelGuardiao sessao={sessao} aoSair={sair} aoAbrirAlerta={(id) => irPara({ tela: 'alerta', id })} />;
 }

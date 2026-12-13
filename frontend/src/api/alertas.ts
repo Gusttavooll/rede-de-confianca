@@ -95,3 +95,16 @@ export async function listarAlertas(token: string, status?: 'pendente' | 'decidi
   if (alertas.some((a) => a === null)) throw respostaEstranha();
   return alertas as Alerta[];
 }
+
+// Guardião decide BLOQUEAR ou LIBERAR (só o guardião do vínculo vigente; 409 se já foi decidido).
+export async function decidirAlerta(
+  token: string,
+  id: string,
+  decisao: 'bloquear' | 'liberar',
+  comentario?: string,
+): Promise<Alerta> {
+  const corpo = comentario ? { decisao, comentario } : { decisao };
+  return exigirAlerta(
+    await chamarApi(`/alertas/${encodeURIComponent(id)}/decisao`, { metodo: 'POST', corpo, token }),
+  );
+}
