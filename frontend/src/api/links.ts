@@ -7,9 +7,28 @@ export type ResultadoLink = {
   valido: boolean;
   sinais: string[];
   suspeito: boolean;
+  // Nome do site oficial verificado dono do endereço (ex.: "YouTube"), ou null.
+  oficial: string | null;
 };
 
-export type Conferencia = { resultados: ResultadoLink[]; suspeito: boolean; ignorados: number };
+export type OpiniaoIa = { nivelRisco: 'baixo' | 'medio' | 'alto'; sinais: string[] };
+
+export type Conferencia = {
+  resultados: ResultadoLink[];
+  suspeito: boolean;
+  ignorados: number;
+  todosOficiais: boolean;
+  ia: OpiniaoIa | null;
+  iaFalhou: boolean;
+};
+
+function lerIa(v: unknown): OpiniaoIa | null | undefined {
+  if (v === null) return null;
+  if (!ehObjeto(v) || !Array.isArray(v.sinais) || !v.sinais.every((s) => typeof s === 'string')) return undefined;
+  const nivel = v.nivelRisco;
+  if (nivel !== 'baixo' && nivel !== 'medio' && nivel !== 'alto') return undefined;
+  return { nivelRisco: nivel, sinais: v.sinais };
+}
 
 function lerResultado(r: unknown): ResultadoLink | null {
   if (
@@ -28,6 +47,7 @@ function lerResultado(r: unknown): ResultadoLink | null {
     valido: r.valido,
     sinais: r.sinais,
     suspeito: r.suspeito,
+    oficial: typeof r.oficial === 'string' ? r.oficial : null,
   };
 }
 
@@ -39,9 +59,19 @@ export async function verificarLinks(token: string, texto: string): Promise<Conf
     resultados.length === 0 ||
     resultados.some((r) => r === null) ||
     typeof dados.suspeito !== 'boolean' ||
-    typeof dados.ignorados !== 'number'
+    typeof dados.ignorados !== 'number' ||
+    typeof dados.todosOficiais !== 'boolean' ||
+    typeof dados.iaFalhou !== 'boolean' ||
+    lerIa(dados.ia) === undefined
   ) {
     throw new ErroApi(500, 'Resposta inesperada do servidor. Tente de novo em instantes.');
   }
-  return { resultados: resultados as ResultadoLink[], suspeito: dados.suspeito, ignorados: dados.ignorados };
+  return {
+    resultados: resultados as ResultadoLink[],
+    suspeito: dados.suspeito,
+    ignorados: dados.ignorados,
+    todosOficiais: dados.todosOficiais,
+    ia: lerIa(dados.ia) ?? null,
+    iaFalhou: dados.iaFalhou,
+  };
 }

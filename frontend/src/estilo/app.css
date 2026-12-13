@@ -178,3 +178,5 @@
 .app .links-conferidos > li.suspeito{border-color:#F4C7C3;background:var(--white)}
 .app .links-conferidos .sinais{margin-top:6px}
 .app .sem-sinais{color:var(--muted);font-size:15px}
+.app .links-conferidos > li.oficial{border-color:var(--mint-200);background:var(--baixo-fundo)}
+.app .selo-oficial{color:var(--baixo);font-weight:800;font-size:16px}

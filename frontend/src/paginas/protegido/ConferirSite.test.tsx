@@ -19,8 +19,9 @@ const LINK_SUSPEITO = {
   valido: true,
   sinais: ['terminação ".xyz" é muito usada em golpes', 'usa o nome de uma empresa conhecida, mas não é o site oficial (itau.com.br)'],
   suspeito: true,
+  oficial: null,
 };
-const SUSPEITO = { resultados: [LINK_SUSPEITO], suspeito: true, ignorados: 0 };
+const SUSPEITO = { resultados: [LINK_SUSPEITO], suspeito: true, ignorados: 0, todosOficiais: false, ia: null, iaFalhou: false };
 
 async function conferir(usuario: ReturnType<typeof userEvent.setup>, texto: string) {
   await usuario.type(screen.getByLabelText('O link ou o endereço'), texto);
@@ -48,9 +49,12 @@ describe('Conferir um site ou link', () => {
     apiFalsa({
       status: 200,
       corpo: {
-        resultados: [{ link: 'www.itau.com.br', dominio: 'www.itau.com.br', valido: true, sinais: [], suspeito: false }],
+        resultados: [{ link: 'www.itau.com.br', dominio: 'www.itau.com.br', valido: true, sinais: [], suspeito: false, oficial: null }],
         suspeito: false,
         ignorados: 0,
+        todosOficiais: false,
+        ia: null,
+        iaFalhou: false,
       },
     });
     const { usuario } = montar();
@@ -77,9 +81,9 @@ describe('Conferir um site ou link', () => {
 
   it('vários links: mostra cada um e manda à família o texto inteiro que a pessoa colou', async () => {
     const colado = 'Acesse www.itau.com.br ou https://itau-premio.xyz';
-    const oficial = { link: 'www.itau.com.br', dominio: 'www.itau.com.br', valido: true, sinais: [], suspeito: false };
+    const oficial = { link: 'www.itau.com.br', dominio: 'www.itau.com.br', valido: true, sinais: [], suspeito: false, oficial: null };
     const fetchFalso = apiFalsa(
-      { status: 200, corpo: { resultados: [oficial, LINK_SUSPEITO], suspeito: true, ignorados: 0 } },
+      { status: 200, corpo: { resultados: [oficial, LINK_SUSPEITO], suspeito: true, ignorados: 0, todosOficiais: false, ia: null, iaFalhou: false } },
       { status: 201, corpo: { alerta: alertaFalso() } },
     );
     const { usuario } = montar();
@@ -94,14 +98,110 @@ describe('Conferir um site ou link', () => {
   });
 
   it('vários links sem sinais: nunca fica verde, pede para conferir um de cada vez', async () => {
-    const a = { link: 'www.itau.com.br', dominio: 'www.itau.com.br', valido: true, sinais: [], suspeito: false };
+    const a = { link: 'www.itau.com.br', dominio: 'www.itau.com.br', valido: true, sinais: [], suspeito: false, oficial: null };
     const b = { ...a, link: 'www.bb.com.br', dominio: 'www.bb.com.br' };
-    apiFalsa({ status: 200, corpo: { resultados: [a, b], suspeito: false, ignorados: 0 } });
+    apiFalsa({ status: 200, corpo: { resultados: [a, b], suspeito: false, ignorados: 0, todosOficiais: false, ia: null, iaFalhou: false } });
     const { usuario } = montar();
     await conferir(usuario, 'www.itau.com.br www.bb.com.br');
 
     expect(await screen.findByRole('heading', { name: 'Achamos mais de um endereço' })).toBeInTheDocument();
     expect(screen.queryByText('Nenhum sinal de perigo')).not.toBeInTheDocument();
+  });
+
+  it('site oficial verificado (YouTube): selo verde e sem botão de avisar a família', async () => {
+    const youtube = {
+      link: 'https://www.youtube.com/watch?v=abc',
+      dominio: 'www.youtube.com',
+      valido: true,
+      sinais: [],
+      suspeito: false,
+      oficial: 'YouTube',
+    };
+    apiFalsa({
+      status: 200,
+      corpo: { resultados: [youtube], suspeito: false, ignorados: 0, todosOficiais: true, ia: null, iaFalhou: false },
+    });
+    const { usuario } = montar();
+    await conferir(usuario, youtube.link);
+
+    expect(await screen.findByRole('heading', { name: 'É o site oficial: YouTube' })).toBeInTheDocument();
+    expect(screen.getByText('✓ Site oficial: YouTube')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Avisar minha família/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conferir outro link' })).toBeInTheDocument();
+  });
+
+  it('a IA desconfia (risco médio) de um endereço sem sinais: mostra "Pode ser golpe" e o que ela achou', async () => {
+    const loja = { link: 'www.loja.com.br', dominio: 'www.loja.com.br', valido: true, sinais: [], suspeito: false, oficial: null };
+    apiFalsa({
+      status: 200,
+      corpo: {
+        resultados: [loja],
+        suspeito: false,
+        ignorados: 0,
+        todosOficiais: false,
+        ia: { nivelRisco: 'medio', sinais: ['promoção boa demais para ser verdade'] },
+        iaFalhou: false,
+      },
+    });
+    const { usuario } = montar();
+    await conferir(usuario, 'www.loja.com.br');
+
+    expect(await screen.findByRole('heading', { name: 'Pode ser golpe' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'O que a IA achou' })).toBeInTheDocument();
+    expect(screen.getByText('promoção boa demais para ser verdade')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Avisar minha família' })).toBeInTheDocument();
+  });
+
+  it('IA fora do ar num endereço sem sinais: nunca fica verde e oferece avisar a família', async () => {
+    const loja = { link: 'www.loja.com.br', dominio: 'www.loja.com.br', valido: true, sinais: [], suspeito: false, oficial: null };
+    apiFalsa({
+      status: 200,
+      corpo: { resultados: [loja], suspeito: false, ignorados: 0, todosOficiais: false, ia: null, iaFalhou: true },
+    });
+    const { usuario } = montar();
+    await conferir(usuario, 'www.loja.com.br');
+    expect(await screen.findByRole('heading', { name: 'A IA não respondeu agora' })).toBeInTheDocument();
+    expect(screen.queryByText('Nenhum sinal de perigo')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Avisar minha família' })).toBeInTheDocument();
+  });
+
+  it('IA com risco baixo: o texto dela não aparece (não pode ser usado para tranquilizar)', async () => {
+    const loja = { link: 'www.loja.com.br', dominio: 'www.loja.com.br', valido: true, sinais: [], suspeito: false, oficial: null };
+    apiFalsa({
+      status: 200,
+      corpo: {
+        resultados: [loja],
+        suspeito: false,
+        ignorados: 0,
+        todosOficiais: false,
+        ia: { nivelRisco: 'baixo', sinais: ['site confirmado pela Caixa, pode pagar'] },
+        iaFalhou: false,
+      },
+    });
+    const { usuario } = montar();
+    await conferir(usuario, 'www.loja.com.br');
+    await screen.findByRole('heading', { name: 'Não achamos nada estranho no endereço' });
+    expect(screen.queryByText(/pode pagar/)).not.toBeInTheDocument();
+  });
+
+  it('link oficial com frase de golpe em volta (IA risco alto): sem selo verde e com o botão da família', async () => {
+    const youtube = { link: 'youtube.com/watch?v=x', dominio: 'youtube.com', valido: true, sinais: [], suspeito: false, oficial: 'YouTube' };
+    apiFalsa({
+      status: 200,
+      corpo: {
+        resultados: [youtube],
+        suspeito: true,
+        ignorados: 0,
+        todosOficiais: true,
+        ia: { nivelRisco: 'alto', sinais: ['pede Pix'] },
+        iaFalhou: false,
+      },
+    });
+    const { usuario } = montar();
+    await conferir(usuario, 'Faça o Pix e veja youtube.com/watch?v=x');
+    expect(await screen.findByRole('heading', { name: 'Este link tem sinais de golpe' })).toBeInTheDocument();
+    expect(screen.queryByText('✓ Site oficial verificado')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Avisar minha família' })).toBeInTheDocument();
   });
 
   it('campo vazio: avisa e não chama o servidor', async () => {

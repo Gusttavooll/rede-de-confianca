@@ -1,6 +1,6 @@
-// "Conferir um site ou link": resposta na hora, sem IA e sem avisar ninguém.
-// O servidor só lê o endereço (nunca abre o site), então a tela nunca diz "é seguro":
-// diz se há sinais de perigo. Se a pessoa quiser, avisa a família com um toque.
+// "Conferir um site ou link": resposta na hora, sem avisar ninguém. O servidor só lê o endereço (nunca abre
+// o site), confere a lista de sites oficiais e pede a opinião da IA. A tela nunca diz "é seguro": diz se é
+// um site oficial e se há sinais de perigo. Se não for oficial, a pessoa pode avisar a família com um toque.
 import { useId, useState, type FormEvent } from 'react';
 import { enviarMensagem, type Alerta } from '../../api/alertas';
 import { ErroApi, SEM_CONEXAO } from '../../api/cliente';
@@ -139,6 +139,11 @@ export function ConferirSite({ sessao, aoAvisarFamilia, aoVoltar, aoSair }: Prop
             <button type="submit" className="botao principal grande" disabled={conferindo}>
               {conferindo ? 'Conferindo…' : 'Conferir'}
             </button>
+            {conferindo && (
+              <p className="caixa aguarde" role="status">
+                Conferindo o endereço e pedindo a opinião da IA… leva alguns segundos.
+              </p>
+            )}
           </form>
         </>
       ) : (
@@ -159,15 +164,28 @@ function Resposta({
   aoAvisar: () => void;
   aoOutro: () => void;
 }) {
-  const { resultados, suspeito, ignorados } = resultado;
+  const { resultados, suspeito, ignorados, todosOficiais, ia, iaFalhou } = resultado;
   const varios = resultados.length > 1 || ignorados > 0;
   const nenhumValido = resultados.every((r) => !r.valido);
-  // Verde só com UM link conferido e sem sinais. Com vários, pede para conferir um de cada vez.
   const perigo = suspeito && !nenhumValido;
+  const iaDesconfia = ia?.nivelRisco === 'medio';
+  // Verde de site oficial só sem nenhuma dúvida: sem sinais, a IA não desconfiou da frase e não falhou.
+  // Só nesse caso a família não precisa ser avisada.
+  const oficialSemDuvida = todosOficiais && !suspeito && !iaDesconfia && !iaFalhou;
+  const nomesOficiais = [...new Set(resultados.map((r) => r.oficial).filter(Boolean))].join(' e ');
 
   return (
     <>
-      {perigo ? (
+      {oficialSemDuvida ? (
+        <div className="risco baixo" role="status">
+          <span className="selo">✓ Site oficial verificado</span>
+          <h2 className="titulo-risco">{varios ? 'São sites oficiais' : `É o site oficial: ${nomesOficiais}`}</h2>
+          <p>
+            O endereço é mesmo {varios ? 'desses sites' : 'desse site'}. Mesmo assim, desconfie de quem pede
+            dinheiro, senha ou código, até dentro de um site oficial.
+          </p>
+        </div>
+      ) : perigo ? (
         <div className="risco alto" role="status">
           <span className="selo">Cuidado</span>
           <h2 className="titulo-risco">{varios ? 'Achamos sinais de golpe' : 'Este link tem sinais de golpe'}</h2>
@@ -178,6 +196,18 @@ function Resposta({
           <span className="selo">Não deu para conferir</span>
           <h2 className="titulo-risco">Isso não parece um endereço de site</h2>
           <p>Confira se copiou o link inteiro. Na dúvida, não abra.</p>
+        </div>
+      ) : iaDesconfia ? (
+        <div className="risco medio" role="status">
+          <span className="selo">Cuidado</span>
+          <h2 className="titulo-risco">Pode ser golpe</h2>
+          <p>A IA achou motivos para desconfiar. Não pague nem digite dados antes de falar com a família.</p>
+        </div>
+      ) : iaFalhou ? (
+        <div className="risco medio" role="status">
+          <span className="selo">Não deu para conferir tudo</span>
+          <h2 className="titulo-risco">A IA não respondeu agora</h2>
+          <p>O endereço foi conferido, mas falta a opinião da IA. Na dúvida, não abra e avise a família.</p>
         </div>
       ) : varios ? (
         <div className="risco medio" role="status">
@@ -195,9 +225,10 @@ function Resposta({
 
       <ul className="links-conferidos">
         {resultados.map((r) => (
-          <li key={r.link} className={`caixa ${r.suspeito ? 'suspeito' : ''}`}>
+          <li key={r.link} className={`caixa ${r.suspeito ? 'suspeito' : r.oficial ? 'oficial' : ''}`}>
             <p className="rotulo-caixa">{r.valido && r.dominio ? 'O site de verdade é' : 'Endereço'}</p>
             <p className="dominio">{r.valido && r.dominio ? r.dominio : r.link}</p>
+            {r.oficial && <p className="selo-oficial">✓ Site oficial: {r.oficial}</p>}
             {r.sinais.length > 0 ? (
               <ul className="sinais">
                 {r.sinais.map((s) => (
@@ -205,7 +236,7 @@ function Resposta({
                 ))}
               </ul>
             ) : (
-              <p className="sem-sinais">Nenhum sinal de perigo neste endereço.</p>
+              !r.oficial && <p className="sem-sinais">Nenhum sinal de perigo neste endereço.</p>
             )}
           </li>
         ))}
@@ -217,15 +248,34 @@ function Resposta({
         </p>
       )}
 
+      {/* O texto da IA só aparece quando ela desconfia: um golpista não consegue usá-lo para tranquilizar. */}
+      {ia && ia.nivelRisco !== 'baixo' && ia.sinais.length > 0 && (
+        <section className="secao" aria-labelledby="titulo-ia-link">
+          <h2 id="titulo-ia-link">O que a IA achou</h2>
+          <ul className="sinais">
+            {ia.sinais.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="acoes">
-        <button
-          type="button"
-          className={`botao ${perigo || nenhumValido ? 'principal' : 'secundario'}`}
-          onClick={aoAvisar}
-          disabled={avisando}
-        >
-          {avisando ? 'Avisando…' : perigo || nenhumValido ? 'Avisar minha família' : 'Avisar minha família mesmo assim'}
-        </button>
+        {/* Site oficial verificado, sem nenhuma dúvida, não precisa avisar a família. */}
+        {!oficialSemDuvida && (
+          <button
+            type="button"
+            className={`botao ${perigo || nenhumValido || iaDesconfia || iaFalhou ? 'principal' : 'secundario'}`}
+            onClick={aoAvisar}
+            disabled={avisando}
+          >
+            {avisando
+              ? 'Avisando…'
+              : perigo || nenhumValido || iaDesconfia || iaFalhou
+                ? 'Avisar minha família'
+                : 'Avisar minha família mesmo assim'}
+          </button>
+        )}
         <button type="button" className="botao secundario" onClick={aoOutro}>
           Conferir outro link
         </button>
