@@ -18,10 +18,11 @@ const esquema = z
     LLM_API_KEY: opcional,
   })
   .superRefine((c, ctx) => {
-    // Em produção o agente com LLM é obrigatório: nada de cair na análise provisória sem perceber.
-    if (c.NODE_ENV !== 'production') return;
+    // Fecha por padrão: só desenvolvimento e testes podem rodar sem o LLM (análise provisória).
+    // NODE_ENV vazio, "production" ou qualquer outro valor exige o agente com LLM.
+    if (c.NODE_ENV === 'development' || c.NODE_ENV === 'test') return;
     for (const chave of ['LLM_PROVIDER', 'LLM_MODEL', 'LLM_API_KEY'] as const) {
-      if (!c[chave]) ctx.addIssue({ code: 'custom', path: [chave], message: `${chave} é obrigatória em produção` });
+      if (!c[chave]) ctx.addIssue({ code: 'custom', path: [chave], message: `${chave} é obrigatória (ou defina NODE_ENV=development para usar a análise provisória)` });
     }
   });
 

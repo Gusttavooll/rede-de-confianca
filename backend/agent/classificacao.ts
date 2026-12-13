@@ -15,7 +15,8 @@ export const classificacaoSchema = z.object({
   desculpa: z.string().max(200).nullable().describe('A justificativa usada, ex.: "troquei de número"; null se não houver'),
   valor_pedido: z
     .number()
-    .positive()
+    // Mínimo de 1 centavo: 0,001 viraria 0,00 no banco (que exige valor > 0) e quebraria a gravação.
+    .min(0.01)
     .max(VALOR_MAXIMO)
     .nullable()
     .describe('Valor em reais pedido na mensagem; null se não pediu valor'),

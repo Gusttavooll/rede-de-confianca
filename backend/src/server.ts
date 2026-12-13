@@ -16,7 +16,7 @@ if (config.LLM_PROVIDER && config.LLM_MODEL && config.LLM_API_KEY) {
   analisador = criarAgente({ modelo, tools: criarTools(db) });
   console.log(`Agente de análise: ${config.LLM_PROVIDER} / ${config.LLM_MODEL}`);
 } else {
-  // Só em desenvolvimento (em produção lerConfig exige o LLM).
+  // Só com NODE_ENV=development ou test (fora disso lerConfig exige o LLM).
   analisador = analisadorProvisorio;
   console.warn('ATENÇÃO: LLM não configurado no .env; usando a análise PROVISÓRIA por palavras-chave.');
 }

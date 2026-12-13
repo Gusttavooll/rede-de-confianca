@@ -15,11 +15,12 @@ import { normalizarContato } from '../servicos/contato.js';
 
 const novoAlertaSchema = z.object({
   mensagem: z.string().trim().min(1, 'Cole ou descreva a mensagem.').max(5000, 'Mensagem longa demais (máx. 5000 caracteres).'),
-  // Uma linha só: sem quebras nem caracteres de controle (o contato vai para o prompt do agente).
+  // Uma linha só: sem caracteres de controle nem separadores de linha/parágrafo Unicode (U+2028/U+2029),
+  // porque o contato vai para o prompt do agente.
   contato: z
     .string()
     .max(100)
-    .regex(/^[^\p{Cc}]*$/u, 'O contato deve ter uma linha só.')
+    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, 'O contato deve ter uma linha só.')
     .optional(),
 });
 
