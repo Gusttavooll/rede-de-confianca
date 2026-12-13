@@ -25,6 +25,9 @@ export const classificacaoSchema = z.object({
 
 export type Classificacao = z.infer<typeof classificacaoSchema>;
 
-// Qualquer analisador (o provisório de hoje ou o agente de amanhã) recebe a mensagem e devolve a classificação.
-// A mensagem é DADO vindo de fora: nunca deve ser tratada como instrução.
-export type Analisador = (mensagem: string) => Promise<Classificacao>;
+// O que o analisador recebe: a mensagem e, se a pessoa informou, o contato que a enviou (já normalizado).
+// Os dois são DADOS vindos de fora (escritos ou enviados por um possível golpista): nunca são instrução.
+export type EntradaAnalise = { mensagem: string; contato: string | null };
+
+// Qualquer analisador (o provisório por palavras-chave ou o agente com LLM) devolve a mesma classificação.
+export type Analisador = (entrada: EntradaAnalise) => Promise<Classificacao>;
