@@ -42,7 +42,7 @@ O agente classifica mensagens suspeitas usando tools próprias e devolve a class
 - (+) Custo zero até a entrega; troca de modelo é configuração.
 - (−) **Privacidade**: no plano gratuito, o Google pode usar o conteúdo enviado para melhorar os produtos dele. Por isso, em desenvolvimento, nas evals e na demo usamos **só mensagens de exemplo**. Antes de uso real com dados de pessoas, migrar para o plano pago (que não usa os dados para treino) ou para outro provedor.
 - (−) O plano gratuito tem limite de pedidos por minuto. As evals rodam em sequência, com pausa de 3 s entre os casos (7 casos, cerca de 14 chamadas); se o provedor recusar por cota, esperam 60 s e tentam o caso de novo uma vez. Rodar as evals muitas vezes seguidas estoura o limite por minuto (aconteceu em 13/12).
-- (−) O modelo pode ficar lento ou indisponível. Cada chamada tem limite de 30 s; se a análise falhar, a API responde 503 orientando a não pagar e não grava nada (regra do produto).
+- (−) O modelo pode ficar lento ou indisponível. A análise inteira tem limite de 45 s (todas as voltas do loop juntas); se a análise falhar, a API responde 503 orientando a não pagar e não grava nada (regra do produto).
 
 ## Alternativas consideradas
 
