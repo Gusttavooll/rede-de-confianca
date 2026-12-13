@@ -29,32 +29,44 @@ export function PainelGuardiao({ sessao, aoSair, aoAbrirAlerta }: Props) {
   const [erro, setErro] = useState('');
   const [tentativa, setTentativa] = useState(0);
 
+  // Atualiza 30 s DEPOIS que a consulta anterior termina: uma consulta lenta nunca derruba a outra.
   useEffect(() => {
     let ativo = true;
+    let timer: number | undefined;
+    const agendar = () => {
+      timer = window.setTimeout(() => setTentativa((t) => t + 1), INTERVALO_ATUALIZAR_MS);
+    };
     Promise.all([listarProtegidos(token), listarAlertas(token, 'pendente'), listarAlertas(token, 'decidido')])
       .then(([protegidos, pendentes, decididos]) => {
         if (!ativo) return;
         setDados({ protegidos, pendentes, decididos });
         setErro('');
+        agendar();
       })
       .catch((e: unknown) => {
         if (!ativo) return;
         if (e instanceof ErroApi && e.status === 401) return aoSair();
         setErro(e instanceof ErroApi ? e.message : SEM_CONEXAO);
+        agendar();
       });
     return () => {
       ativo = false;
+      window.clearTimeout(timer);
     };
   }, [token, aoSair, tentativa]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setTentativa((t) => t + 1), INTERVALO_ATUALIZAR_MS);
-    return () => window.clearInterval(timer);
-  }, []);
 
   return (
     <Moldura aoVoltarAoInicio={() => setTentativa((t) => t + 1)} aoSair={aoSair}>
       <h1>Olá, {primeiroNome(sessao.usuario.nome)}!</h1>
+      {/* Já tem dados na tela, mas a última atualização falhou: mantém o que tinha e avisa. */}
+      {dados && erro && (
+        <div className="caixa aguarde aviso-atualizar" role="alert">
+          <p>Não deu para atualizar agora. {erro}</p>
+          <button type="button" className="link" onClick={() => setTentativa((t) => t + 1)}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
 
       {erro && !dados ? (
         <div className="bloco">

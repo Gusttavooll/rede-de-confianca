@@ -1,6 +1,6 @@
 // Tela inicial da pessoa protegida. Uma ação principal: "Recebi uma mensagem estranha".
 // Sem guardião ainda, o primeiro passo é escolher quem vai ajudar.
-import { useEffect, useState, type FormEvent } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { listarAlertas, type Alerta } from '../../api/alertas';
 import { ErroApi, SEM_CONEXAO } from '../../api/cliente';
 import type { Sessao } from '../../api/conta';
@@ -26,13 +26,17 @@ export function PainelProtegido({ sessao, aoSair, aoNovaMensagem, aoConferirSite
   const [erroCarregar, setErroCarregar] = useState('');
   const [tentativa, setTentativa] = useState(0);
   const [trocando, setTrocando] = useState(false);
+  // Muda a cada escolha ou remoção do familiar: uma leitura que começou antes não sobrescreve o que a
+  // pessoa acabou de confirmar.
+  const versaoVinculo = useRef(0);
 
   useEffect(() => {
     let ativo = true;
+    const versao = versaoVinculo.current;
     Promise.all([buscarMeuGuardiao(token), listarAlertas(token)])
       .then(([g, a]) => {
         if (!ativo) return;
-        setGuardiao(g);
+        if (versao === versaoVinculo.current) setGuardiao(g);
         setAlertas(a);
         setErroCarregar('');
       })
@@ -68,6 +72,7 @@ export function PainelProtegido({ sessao, aoSair, aoNovaMensagem, aoConferirSite
           token={token}
           trocando={trocando}
           aoEscolher={(g) => {
+            versaoVinculo.current += 1;
             setGuardiao(g);
             setTrocando(false);
           }}
@@ -92,6 +97,7 @@ export function PainelProtegido({ sessao, aoSair, aoNovaMensagem, aoConferirSite
             guardiao={guardiao}
             token={token}
             aoRemover={() => {
+              versaoVinculo.current += 1;
               setGuardiao(null);
               setTrocando(true);
             }}
@@ -231,6 +237,7 @@ function EscolherGuardiao({
           </p>
         )}
         <Campo
+          obrigatorio
           rotulo="E-mail do familiar"
           tipo="email"
           valor={email}

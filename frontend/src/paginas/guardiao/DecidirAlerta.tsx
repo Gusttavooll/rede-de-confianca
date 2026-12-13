@@ -65,14 +65,25 @@ export function DecidirAlerta({ sessao, id, aoVoltar, aoSair }: Props) {
           </p>
         )
       ) : (
-        <Conteudo
+        <>
+        {/* Já tem dados na tela, mas a última atualização falhou: mantém o que tinha e avisa. */}
+        {alerta && erro && (
+          <div className="caixa aguarde aviso-atualizar" role="alert">
+            <p>Não deu para atualizar agora. {erro}</p>
+            <button type="button" className="link" onClick={() => setTentativa((t) => t + 1)}>
+              Tentar de novo
+            </button>
+          </div>
+        )}
+            <Conteudo
           alerta={alerta}
           token={token}
           aoDecidir={setAlerta}
           aoSair={aoSair}
           aoVoltar={aoVoltar}
           aoRecarregar={() => setTentativa((t) => t + 1)}
-        />
+          />
+        </>
       )}
     </Moldura>
   );
@@ -199,7 +210,11 @@ function Decisao({ alerta, token, aoDecidir, aoSair, aoRecarregar }: PropsDecisa
     } catch (falha: unknown) {
       if (falha instanceof ErroApi && falha.status === 401) return aoSair();
       // 409: alguém (ou outra aba) já decidiu. Recarrega para mostrar a decisão que valeu.
-      if (falha instanceof ErroApi && falha.status === 409) return aoRecarregar();
+      // Se a recarga falhar, o aviso "Não deu para atualizar" aparece em cima, com "Tentar de novo".
+      if (falha instanceof ErroApi && falha.status === 409) {
+        setEnviando(false);
+        return aoRecarregar();
+      }
       setErro(falha instanceof ErroApi ? falha.message : SEM_CONEXAO);
       setEnviando(false);
     }

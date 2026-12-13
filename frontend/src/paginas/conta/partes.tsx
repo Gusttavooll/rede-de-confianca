@@ -51,7 +51,7 @@ export function EscolhaPerfil({
   return (
     <fieldset aria-describedby={erro ? idErro : undefined}>
       <legend>Quem é você?</legend>
-      <div className="perfis">
+      <div className="perfis" role="radiogroup" aria-required="true" aria-label="Quem é você?">
         {OPCOES.map((o) => (
           <label key={o.valor} className="perfil">
             <input
@@ -86,6 +86,7 @@ export function Campo({
   dica,
   autoComplete,
   depois,
+  obrigatorio,
 }: {
   rotulo: string;
   tipo: 'text' | 'email' | 'password';
@@ -95,6 +96,8 @@ export function Campo({
   dica?: string;
   autoComplete: string;
   depois?: ReactNode;
+  // Avisa o leitor de tela que o campo é obrigatório (a conferência continua sendo a nossa, com mensagem clara).
+  obrigatorio?: boolean;
 }) {
   const id = useId();
   const idDica = useId();
@@ -111,6 +114,7 @@ export function Campo({
         value={valor}
         onChange={(e) => aoMudar(e.target.value)}
         autoComplete={autoComplete}
+        aria-required={obrigatorio || undefined}
         aria-invalid={erro ? true : undefined}
         aria-describedby={descricao}
       />

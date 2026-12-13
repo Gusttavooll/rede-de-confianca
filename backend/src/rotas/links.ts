@@ -29,10 +29,11 @@ const verificarSchema = z.object({
 export type LinkConferido = ResultadoLink & { oficial: string | null };
 export type OpiniaoIa = { nivelRisco: Classificacao['nivel_risco']; sinais: string[] };
 
-// Corta pontuação que a frase colou no link: "(www.x.com)", "‘https://x.com’", "www.x.com.".
+// Corta só a pontuação de FORA que a frase colou no link: "(www.x.com)", "‘https://x.com’", "www.x.com.".
+// Nunca corta no meio: em "golpe.com/https://google.com" o site é golpe.com, e em "Pague:https://x.com"
+// o "Pague:" fica (e o endereço vira suspeito), para não esconder o que vem antes.
 function limparPontas(trecho: string): string {
-  const protocolo = trecho.search(/[a-z][a-z0-9+.-]*:\/\//i);
-  const inicio = protocolo >= 0 ? trecho.slice(protocolo) : trecho.replace(/^[^\p{L}\p{N}[]+/u, '');
+  const inicio = trecho.replace(/^[^\p{L}\p{N}[]+/u, '');
   let fim = inicio.length;
   while (fim > 0 && /[>)\]}"'»”’.,;:!?]/u.test(inicio[fim - 1] ?? '')) fim--;
   return inicio.slice(0, fim);
@@ -42,7 +43,9 @@ function limparPontas(trecho: string): string {
 // TODOS são analisados, porque o golpista pode pôr o link do banco primeiro e o falso depois.
 // Só espaço comum separa trechos: um espaço "estranho" (ex.: U+00A0) não corta o link, e o endereço
 // com ele vira inválido (suspeito), em vez de esconder o "@golpe.xyz" do fim.
-const pareceLink = (p: string) => p.includes('://') || /[\p{L}\p{N}]\.[\p{L}]/u.test(p);
+// Endereço IP sem protocolo ("203.0.113.10/login") também conta: a regra fixa marca IP como suspeito.
+const pareceLink = (p: string) =>
+  p.includes('://') || /[\p{L}\p{N}]\.[\p{L}]/u.test(p) || /\d{1,3}(?:\.\d{1,3}){3}/.test(p);
 
 export function extrairLinks(texto: string): { links: string[]; ignorados: number; soLinks: boolean } {
   const partes = texto.split(/[ \t\r\n]+/).filter(Boolean);

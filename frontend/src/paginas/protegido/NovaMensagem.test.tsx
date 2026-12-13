@@ -7,8 +7,10 @@ import { NovaMensagem } from './NovaMensagem';
 
 function montar() {
   const aoConcluir = vi.fn();
+  // Antes do render: o userEvent instala a área de transferência, e o botão "Colar" só aparece se ela existir.
+  const usuario = userEvent.setup();
   render(<NovaMensagem sessao={SESSAO_OK as Sessao} aoConcluir={aoConcluir} aoVoltar={vi.fn()} aoSair={vi.fn()} />);
-  return { aoConcluir, usuario: userEvent.setup() };
+  return { aoConcluir, usuario };
 }
 
 describe('Recebi uma mensagem estranha', () => {

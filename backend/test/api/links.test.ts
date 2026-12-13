@@ -208,7 +208,8 @@ describe('sites oficiais e opinião da IA', () => {
     }
     const prefeitura = await verificar('https://www.prefeitura-qualquer.sp.gov.br');
     expect(prefeitura.corpo.resultados[0]?.oficial).toBeNull();
-  });
+    // Cria uma API por caso (são mais casos que o limite por minuto): pode passar de 5 s com a suíte toda.
+  }, 60_000);
 
   it('imitação com "gov.br." ou "wa.me." no meio do endereço é apontada', async () => {
     for (const texto of ['https://servicos.gov.br.regularize-cpf.com', 'https://wa.me.golpe.com/x']) {
@@ -229,6 +230,15 @@ describe('sites oficiais e opinião da IA', () => {
     expect(analisador).toHaveBeenCalled();
     expect(corpo).toMatchObject({ todosOficiais: true, suspeito: true });
     expect(corpo.ia?.nivelRisco).toBe('alto');
+  });
+
+  it('endereço que esconde o site antes de outro protocolo ou um IP junto de outro link', async () => {
+    const golpe = await verificar('golpe.com/https://google.com');
+    expect(golpe.corpo.resultados[0]).toMatchObject({ dominio: 'golpe.com', oficial: null });
+    await comAnalisador(analisadorProvisorio);
+    const ip = await verificar('youtube.com 203.0.113.10/login');
+    expect(ip.corpo.resultados.map((r) => r.dominio)).toContain('203.0.113.10');
+    expect(ip.corpo.suspeito).toBe(true);
   });
 
   it('só a pessoa protegida usa a rota (guardião: 403)', async () => {

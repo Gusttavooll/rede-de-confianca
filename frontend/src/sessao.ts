@@ -12,10 +12,24 @@ export function carregarSessao(): Sessao | null {
   }
 }
 
-export function salvarSessao(sessao: Sessao) {
-  localStorage.setItem(CHAVE, JSON.stringify(sessao));
+// O navegador pode bloquear o armazenamento (modo privado, cota cheia). Aí o login vale só nesta aba:
+// devolve false, mas nunca impede de entrar ou sair.
+export function salvarSessao(sessao: Sessao): boolean {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(sessao));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function apagarSessao() {
-  localStorage.removeItem(CHAVE);
+export function apagarSessao(): boolean {
+  try {
+    localStorage.removeItem(CHAVE);
+    return true;
+  } catch {
+    return false;
+  }
 }
+
+export const CHAVE_SESSAO = CHAVE;

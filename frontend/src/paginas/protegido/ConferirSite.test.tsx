@@ -201,6 +201,9 @@ describe('Conferir um site ou link', () => {
     await conferir(usuario, 'Faça o Pix e veja youtube.com/watch?v=x');
     expect(await screen.findByRole('heading', { name: 'Este link tem sinais de golpe' })).toBeInTheDocument();
     expect(screen.queryByText('✓ Site oficial verificado')).not.toBeInTheDocument();
+    // Nem o selo de cada link: o nome do site aparece neutro.
+    expect(screen.queryByText(/✓ Site oficial:/)).not.toBeInTheDocument();
+    expect(screen.getByText('Endereço de: YouTube')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Avisar minha família' })).toBeInTheDocument();
   });
 

@@ -9,7 +9,7 @@ import { ConferirSite } from './paginas/protegido/ConferirSite';
 import { NovaMensagem } from './paginas/protegido/NovaMensagem';
 import { PainelProtegido } from './paginas/protegido/PainelProtegido';
 import { ResultadoAlerta } from './paginas/protegido/ResultadoAlerta';
-import { apagarSessao, carregarSessao, salvarSessao } from './sessao';
+import { apagarSessao, carregarSessao, CHAVE_SESSAO, salvarSessao } from './sessao';
 
 // Cada tela tem um endereço (#/entrar, #/alerta/<id>...), assim o botão Voltar do navegador funciona.
 type Rota =
@@ -23,7 +23,14 @@ type Rota =
 
 function rotaDoEndereco(): Rota {
   const [nome = '', id] = window.location.hash.replace(/^#\/?/, '').split('/');
-  if (nome === 'alerta' && id) return { tela: 'alerta', id: decodeURIComponent(id) };
+  if (nome === 'alerta' && id) {
+    // Endereço com código inválido ("#/alerta/%") não pode derrubar o app: volta ao painel.
+    try {
+      return { tela: 'alerta', id: decodeURIComponent(id) };
+    } catch {
+      return { tela: 'painel' };
+    }
+  }
   if (nome === 'entrar' || nome === 'criar-conta' || nome === 'painel' || nome === 'nova-mensagem' || nome === 'conferir-site') {
     return { tela: nome };
   }
@@ -43,6 +50,15 @@ export function App() {
     const aoMudarEndereco = () => setRota(rotaDoEndereco());
     window.addEventListener('hashchange', aoMudarEndereco);
     return () => window.removeEventListener('hashchange', aoMudarEndereco);
+  }, []);
+
+  // Saiu (ou entrou com outra conta) em outra aba: esta aba acompanha.
+  useEffect(() => {
+    const aoMudarArmazenamento = (e: StorageEvent) => {
+      if (e.key === CHAVE_SESSAO || e.key === null) setSessao(carregarSessao());
+    };
+    window.addEventListener('storage', aoMudarArmazenamento);
+    return () => window.removeEventListener('storage', aoMudarArmazenamento);
   }, []);
 
   const chaveRota = rota.tela === 'alerta' ? `alerta/${rota.id}` : rota.tela;

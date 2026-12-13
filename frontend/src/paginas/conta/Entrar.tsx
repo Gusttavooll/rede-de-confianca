@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ErroApi, SEM_CONEXAO } from '../../api/cliente';
 import { entrar, type Perfil, type Sessao } from '../../api/conta';
 import { Campo, EscolhaPerfil, Moldura, errosPorCampo } from './partes';
@@ -17,6 +17,14 @@ export function Entrar({ aoConcluir, aoIrParaCriarConta, aoVoltarAoInicio }: Pro
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // Resposta que chega depois de a pessoa sair desta tela é ignorada (não pode trocar a sessão atual).
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -30,7 +38,8 @@ export function Entrar({ aoConcluir, aoIrParaCriarConta, aoVoltarAoInicio }: Pro
 
     setEnviando(true);
     try {
-      aoConcluir(await entrar({ perfil, email: email.trim(), senha }));
+      const nova = await entrar({ perfil, email: email.trim(), senha });
+      if (montado.current) aoConcluir(nova);
     } catch (erro) {
       if (erro instanceof ErroApi && erro.detalhes.length > 0) setErros(errosPorCampo(erro.detalhes));
       // 401: a API usa a mesma mensagem para e-mail inexistente e senha errada (não revela quem tem conta).
@@ -58,6 +67,7 @@ export function Entrar({ aoConcluir, aoIrParaCriarConta, aoVoltarAoInicio }: Pro
         )}
         <EscolhaPerfil valor={perfil} aoMudar={setPerfil} erro={erros.perfil} />
         <Campo
+          obrigatorio
           rotulo="Seu e-mail"
           tipo="email"
           valor={email}
@@ -66,6 +76,7 @@ export function Entrar({ aoConcluir, aoIrParaCriarConta, aoVoltarAoInicio }: Pro
           autoComplete="email"
         />
         <Campo
+          obrigatorio
           rotulo="Sua senha"
           tipo={mostrarSenha ? 'text' : 'password'}
           valor={senha}

@@ -221,7 +221,7 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
         </header>
 
         {/* Tela 1 */}
-        <section className={copia(1)} data-for="1" aria-hidden={passo !== 1}>
+        <section className={copia(1)} data-for="1" aria-hidden={passo !== 1} inert={passo !== 1}>
           <h1 className="line" style={vars({ '--i': 1 })}>
             Antes de pagar, <em>chame a família.</em>
           </h1>
@@ -240,7 +240,7 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
         </section>
 
         {/* Tela 2 */}
-        <section className={copia(2)} data-for="2" aria-hidden={passo !== 2}>
+        <section className={copia(2)} data-for="2" aria-hidden={passo !== 2} inert={passo !== 2}>
           <div className="group">
             <h2 className="line" style={vars({ '--i': 0 })}>
               O golpe começa numa <em>conversa.</em>
@@ -270,7 +270,7 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
         </section>
 
         {/* Tela 3 */}
-        <section className={copia(3)} data-for="3" aria-hidden={passo !== 3}>
+        <section className={copia(3)} data-for="3" aria-hidden={passo !== 3} inert={passo !== 3}>
           <div className="group">
             <h2 className="line" style={vars({ '--i': 0 })}>
               A IA avalia o <em>risco.</em>
@@ -468,7 +468,7 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
           </div>
         </div>
 
-        <section className={copia(4)} data-for="4" aria-hidden={passo !== 4}>
+        <section className={copia(4)} data-for="4" aria-hidden={passo !== 4} inert={passo !== 4}>
           <h2 className="line" style={vars({ '--i': 1 })}>
             A IA sugere. A <em>família decide.</em>
           </h2>
@@ -497,7 +497,8 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
         </section>
 
         {/* Tela 5: criar conta */}
-        <div className="final" aria-hidden={passo !== 5}>
+        {/* inert: o que não está na tela também sai da ordem do Tab (nada de botão invisível). */}
+        <div className="final" aria-hidden={passo !== 5} inert={passo !== 5}>
           <div className="rings">
             <i />
             <i />

@@ -65,9 +65,11 @@
 @media (max-width:600px){.inicio .brand{font-size:15px}.inicio .auth .ghost{display:none}}
 
 /* ===== Navegação lateral ===== */
-.inicio .dots{position:absolute;right:34px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;z-index:5}
-.inicio .dots button{width:10px;height:10px;border-radius:10px;border:0;background:var(--mint-200);cursor:pointer;transition:height .6s var(--ease),background .6s var(--ease)}
-.inicio[data-step="1"] .dots button:nth-child(1),.inicio[data-step="2"] .dots button:nth-child(2),.inicio[data-step="3"] .dots button:nth-child(3),.inicio[data-step="4"] .dots button:nth-child(4),.inicio[data-step="5"] .dots button:nth-child(5){height:34px;background:var(--green-500)}
+/* Cada bolinha é um botão de 44x44 (fácil de tocar); a bolinha pequena é só o desenho (::before). */
+.inicio .dots{position:absolute;right:17px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:0;z-index:5}
+.inicio .dots button{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.inicio .dots button::before{content:"";width:10px;height:10px;border-radius:10px;background:var(--mint-200);transition:height .6s var(--ease),background .6s var(--ease)}
+.inicio[data-step="1"] .dots button:nth-child(1)::before,.inicio[data-step="2"] .dots button:nth-child(2)::before,.inicio[data-step="3"] .dots button:nth-child(3)::before,.inicio[data-step="4"] .dots button:nth-child(4)::before,.inicio[data-step="5"] .dots button:nth-child(5)::before{height:34px;background:var(--green-500)}
 .inicio .hint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;z-index:5;transition:opacity .6s}
 .inicio .hint .mouse{width:18px;height:28px;border:1.5px solid var(--green-300);border-radius:10px;position:relative}
 .inicio .hint .mouse::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:6px;border-radius:2px;background:var(--green-500);transform:translateX(-50%);animation:wheel 1.6s infinite}
@@ -425,7 +427,7 @@
 @media (max-width:900px){
   .inicio .copy{width:auto;left:28px!important;right:28px;top:110px;transform:none}
   .inicio .visual,.inicio:is([data-step="3"],[data-step="4"],[data-step="5"]) .visual{left:50%;top:72%}
-  .inicio .dots{right:14px}
+  .inicio .dots{right:0}
   .inicio h1{font-size:34px}
   .inicio .lead{margin-bottom:18px}
 }

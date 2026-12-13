@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ErroApi, SEM_CONEXAO } from '../../api/cliente';
 import { criarConta, type Perfil, type Sessao } from '../../api/conta';
 import { Campo, EscolhaPerfil, Moldura, errosPorCampo } from './partes';
@@ -18,6 +18,14 @@ export function CriarConta({ aoConcluir, aoIrParaEntrar, aoVoltarAoInicio }: Pro
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // Resposta que chega depois de a pessoa sair desta tela é ignorada (não pode trocar a sessão atual).
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -33,7 +41,8 @@ export function CriarConta({ aoConcluir, aoIrParaEntrar, aoVoltarAoInicio }: Pro
 
     setEnviando(true);
     try {
-      aoConcluir(await criarConta({ perfil, nome: nome.trim(), email: email.trim(), senha }));
+      const nova = await criarConta({ perfil, nome: nome.trim(), email: email.trim(), senha });
+      if (montado.current) aoConcluir(nova);
     } catch (erro) {
       if (erro instanceof ErroApi && erro.detalhes.length > 0) setErros(errosPorCampo(erro.detalhes));
       setErroGeral(erro instanceof ErroApi ? erro.message : SEM_CONEXAO);
@@ -52,8 +61,9 @@ export function CriarConta({ aoConcluir, aoIrParaEntrar, aoVoltarAoInicio }: Pro
           </p>
         )}
         <EscolhaPerfil valor={perfil} aoMudar={setPerfil} erro={erros.perfil} />
-        <Campo rotulo="Seu nome" tipo="text" valor={nome} aoMudar={setNome} erro={erros.nome} autoComplete="name" />
+        <Campo obrigatorio rotulo="Seu nome" tipo="text" valor={nome} aoMudar={setNome} erro={erros.nome} autoComplete="name" />
         <Campo
+          obrigatorio
           rotulo="Seu e-mail"
           tipo="email"
           valor={email}
@@ -62,6 +72,7 @@ export function CriarConta({ aoConcluir, aoIrParaEntrar, aoVoltarAoInicio }: Pro
           autoComplete="email"
         />
         <Campo
+          obrigatorio
           rotulo="Crie uma senha"
           tipo={mostrarSenha ? 'text' : 'password'}
           valor={senha}

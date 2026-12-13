@@ -1,6 +1,6 @@
 // Resultado da análise e a resposta da família. Primeiro o que importa (o risco e o que fazer agora),
 // depois o porquê. Enquanto a família não decide, a tela confere sozinha de tempos em tempos.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buscarAlerta, type Alerta } from '../../api/alertas';
 import { ErroApi, SEM_CONEXAO } from '../../api/cliente';
 import type { Sessao } from '../../api/conta';
@@ -21,33 +21,35 @@ export function ResultadoAlerta({ sessao, id, aoVoltar, aoSair }: Props) {
   const [alerta, setAlerta] = useState<Alerta | null>(null);
   const [erro, setErro] = useState('');
   const [tentativa, setTentativa] = useState(0);
-  const pendente = alerta?.status === 'pendente';
+  const pendente = useRef(false);
 
-  // Carrega ao abrir e a cada nova tentativa.
+  // Carrega ao abrir e a cada nova tentativa. Enquanto a família não decide, agenda a próxima conferência
+  // 15 s DEPOIS que esta terminar: numa conexão lenta, uma consulta nunca derruba a outra.
   useEffect(() => {
     let ativo = true;
+    let timer: number | undefined;
+    const agendar = () => {
+      if (pendente.current) timer = window.setTimeout(() => setTentativa((t) => t + 1), INTERVALO_CONFERIR_MS);
+    };
     buscarAlerta(token, id)
       .then((a) => {
         if (!ativo) return;
         setAlerta(a);
         setErro('');
+        pendente.current = a.status === 'pendente';
+        agendar();
       })
       .catch((e: unknown) => {
         if (!ativo) return;
         if (e instanceof ErroApi && e.status === 401) return aoSair();
         setErro(e instanceof ErroApi ? e.message : SEM_CONEXAO);
+        agendar();
       });
     return () => {
       ativo = false;
+      window.clearTimeout(timer);
     };
   }, [token, id, aoSair, tentativa]);
-
-  // Enquanto a família não decide, confere de novo a cada 15 s.
-  useEffect(() => {
-    if (!pendente) return;
-    const timer = window.setInterval(() => setTentativa((t) => t + 1), INTERVALO_CONFERIR_MS);
-    return () => window.clearInterval(timer);
-  }, [pendente]);
 
   return (
     <Moldura aoVoltarAoInicio={aoVoltar} aoSair={aoSair}>
@@ -72,7 +74,18 @@ export function ResultadoAlerta({ sessao, id, aoVoltar, aoSair }: Props) {
           </p>
         )
       ) : (
-        <Conteudo alerta={alerta} aoVoltar={aoVoltar} />
+        <>
+        {/* Já tem dados na tela, mas a última atualização falhou: mantém o que tinha e avisa. */}
+        {alerta && erro && (
+          <div className="caixa aguarde aviso-atualizar" role="alert">
+            <p>Não deu para atualizar agora. {erro}</p>
+            <button type="button" className="link" onClick={() => setTentativa((t) => t + 1)}>
+              Tentar de novo
+            </button>
+          </div>
+        )}
+            <Conteudo alerta={alerta} aoVoltar={aoVoltar} />
+        </>
       )}
     </Moldura>
   );

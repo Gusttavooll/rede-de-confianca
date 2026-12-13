@@ -75,7 +75,12 @@ export function ConferirSite({ sessao, aoAvisarFamilia, aoVoltar, aoSair }: Prop
         await enviarMensagem(sessao.token, { mensagem: `Recebi isto e quero saber se é confiável: ${textoConferido}` }),
       );
     } catch (erro) {
-      tratarErro(erro);
+      // 503: a análise está fora do ar e o pedido não foi gravado. A família não foi avisada: ligar é o caminho.
+      if (erro instanceof ErroApi && erro.status === 503) {
+        setErroGeral('Não deu para avisar pelo app agora. Ligue para alguém da sua família antes de abrir o link.');
+      } else {
+        tratarErro(erro);
+      }
       setAvisando(false);
     }
   }
@@ -207,7 +212,7 @@ function Resposta({
         <div className="risco medio" role="status">
           <span className="selo">Não deu para conferir tudo</span>
           <h2 className="titulo-risco">A IA não respondeu agora</h2>
-          <p>O endereço foi conferido, mas falta a opinião da IA. Na dúvida, não abra e avise a família.</p>
+          <p>O endereço foi conferido, mas falta a opinião da IA. Na dúvida, não abra e ligue para alguém da família.</p>
         </div>
       ) : varios ? (
         <div className="risco medio" role="status">
@@ -225,10 +230,16 @@ function Resposta({
 
       <ul className="links-conferidos">
         {resultados.map((r) => (
-          <li key={r.link} className={`caixa ${r.suspeito ? 'suspeito' : r.oficial ? 'oficial' : ''}`}>
+          // Verde e "✓" só quando não há dúvida nenhuma; senão o nome do site aparece neutro.
+          <li key={r.link} className={`caixa ${r.suspeito ? 'suspeito' : r.oficial && oficialSemDuvida ? 'oficial' : ''}`}>
             <p className="rotulo-caixa">{r.valido && r.dominio ? 'O site de verdade é' : 'Endereço'}</p>
             <p className="dominio">{r.valido && r.dominio ? r.dominio : r.link}</p>
-            {r.oficial && <p className="selo-oficial">✓ Site oficial: {r.oficial}</p>}
+            {r.oficial &&
+              (oficialSemDuvida ? (
+                <p className="selo-oficial">✓ Site oficial: {r.oficial}</p>
+              ) : (
+                <p className="dica">Endereço de: {r.oficial}</p>
+              ))}
             {r.sinais.length > 0 ? (
               <ul className="sinais">
                 {r.sinais.map((s) => (
