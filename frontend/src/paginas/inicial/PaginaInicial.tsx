@@ -63,9 +63,6 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
   const [passo, setPasso] = useState(1);
   const [origem, setOrigem] = useState<number | null>(null);
   const [puxando, setPuxando] = useState(false);
-  const [semAnimacao] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  );
 
   const passoRef = useRef(1);
   const travadoRef = useRef(false);
@@ -183,7 +180,7 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
 
   return (
     <div
-      className={`inicio${semAnimacao ? ' estatico' : ''}`}
+      className="inicio"
       data-step={passo}
       data-from={origem ?? undefined}
       data-phase={puxando ? 'pull' : undefined}

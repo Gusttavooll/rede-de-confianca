@@ -26,7 +26,6 @@
   background:var(--mint-50);color:var(--ink);
   -webkit-font-smoothing:antialiased;
 }
-.inicio.estatico *,.inicio.estatico *::before,.inicio.estatico *::after{transition:none!important;animation:none!important}
 
 /* ===== Painel (o "card" arredondado do rascunho) ===== */
 .inicio .panel{
