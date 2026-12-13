@@ -19,7 +19,7 @@ Projeto final da Especialização em Desenvolvimento com IA, feito por uma pesso
 | Deploy | Vercel (frontend) + Render (backend) |
 | Testes | Vitest (unidade/integração), Playwright (e2e, a configurar) |
 | Qualidade | ESLint + typescript-eslint, `tsc --noEmit`, Husky, commitlint (Conventional Commits) |
-| LLM | Provedor e modelo por variável de ambiente (`LLM_PROVIDER`, `LLM_MODEL`); **escolha do provedor adiada** (ver abaixo) |
+| LLM | Provedor e modelo por variável de ambiente (`LLM_PROVIDER`, `LLM_MODEL`); Google Gemini, ver [ADR 0003](0003-provedor-llm.md) |
 
 ## Por quê
 
@@ -30,7 +30,9 @@ Projeto final da Especialização em Desenvolvimento com IA, feito por uma pesso
 - **Vercel + Render**: deploy a partir do GitHub, gratuito, com variáveis de ambiente no painel (segredos fora do repositório).
 - **Monorepo**: um único CI, um único `npm install`, Husky e ESLint configurados uma vez.
 
-## Provedor de LLM (pendente)
+## Provedor de LLM
+
+> Decidido em 13/12/2026 no [ADR 0003](0003-provedor-llm.md): Google Gemini via AI SDK.
 
 O provedor ainda não foi escolhido. Para não travar o resto, o código do agente lê `LLM_PROVIDER`, `LLM_MODEL` e `LLM_API_KEY` do ambiente, e a escolha será registrada em um ADR próprio (o próximo número livre em `docs/adr/`) antes do dia do agente. Critérios: suporte a tool use e structured output, custo para ~1 semana de desenvolvimento + evals no CI, e camada gratuita.
 

@@ -1,6 +1,7 @@
 // Alertas: a pessoa protegida envia a mensagem suspeita, o sistema classifica e o guardião decide.
 // A IA só sugere; BLOQUEAR ou LIBERAR é sempre decisão de uma pessoa (o guardião vinculado).
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { and, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { classificacaoSchema, type Classificacao } from '../../agent/classificacao.js';
@@ -14,13 +15,22 @@ import { normalizarContato } from '../servicos/contato.js';
 
 const novoAlertaSchema = z.object({
   mensagem: z.string().trim().min(1, 'Cole ou descreva a mensagem.').max(5000, 'Mensagem longa demais (máx. 5000 caracteres).'),
-  contato: z.string().max(100).optional(),
+  // Uma linha só: sem caracteres de controle nem separadores de linha/parágrafo Unicode (U+2028/U+2029),
+  // porque o contato vai para o prompt do agente.
+  contato: z
+    .string()
+    .max(100)
+    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, 'O contato deve ter uma linha só.')
+    .optional(),
 });
 
 const decisaoSchema = z.object({
   decisao: z.enum(['bloquear', 'liberar'], 'Decisão deve ser "bloquear" ou "liberar".'),
   comentario: z.string().trim().max(500).optional(),
 });
+
+// Cada análise chama o LLM (até 5 vezes). Limite por pessoa para ninguém esgotar a cota de todas as famílias.
+export const LIMITE_ANALISES_POR_MINUTO = 10;
 
 const filtroSchema = z.object({ status: z.enum(['pendente', 'decidido']).optional() });
 const idSchema = z.uuid();
@@ -105,7 +115,19 @@ export function rotasAlertas({ db, analisador, segredoJwt }: Dependencias) {
   const rotas = Router();
 
   // Pessoa protegida envia uma mensagem suspeita para análise.
-  rotas.post('/', exigirLogin(segredoJwt, 'protegido'), async (req, res) => {
+  // Criado aqui (uma vez por app) e contado por CONTA logada, não por IP.
+  const limitarAnalises = rateLimit({
+    windowMs: 60_000,
+    limit: LIMITE_ANALISES_POR_MINUTO,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (_req, res) => usuarioLogado(res).id,
+    handler: (_req, res) => {
+      res.status(429).json({ erro: 'Muitas análises em pouco tempo. Espere um minuto e tente de novo.' });
+    },
+  });
+
+  rotas.post('/', exigirLogin(segredoJwt, 'protegido'), limitarAnalises, async (req, res) => {
     const eu = usuarioLogado(res);
     const { mensagem, contato } = novoAlertaSchema.parse(req.body);
     const contatoNormalizado = normalizarContato(contato);
@@ -114,7 +136,7 @@ export function rotasAlertas({ db, analisador, segredoJwt }: Dependencias) {
     let classificacao: Classificacao;
     try {
       // Valida a saída do analisador com o schema: formato errado não entra no banco.
-      classificacao = classificacaoSchema.parse(await analisador(mensagem));
+      classificacao = classificacaoSchema.parse(await analisador({ mensagem, contato: contatoNormalizado }));
     } catch (erro) {
       console.error('[analise] falhou', resumoDoErro(erro));
       throw new ErroHttp(

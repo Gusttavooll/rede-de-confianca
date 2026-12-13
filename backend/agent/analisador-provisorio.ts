@@ -38,7 +38,7 @@ function detectarValor(texto: string): number | null {
   return valor > 0 && valor <= VALOR_MAXIMO ? valor : null;
 }
 
-export const analisadorProvisorio: Analisador = async (mensagem) => {
+export const analisadorProvisorio: Analisador = async ({ mensagem }) => {
   const texto = mensagem.toLowerCase();
   const encontrados = SINAIS.filter((s) => s.padrao.test(texto));
   const sinais = encontrados.map((s) => s.sinal);

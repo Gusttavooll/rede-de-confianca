@@ -19,7 +19,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit && npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
-    "evals": "tsx evals/run.ts",
+    "evals": "tsx --env-file-if-exists=.env evals/run.ts",
     "db:generate": "npm run db:generate -w backend",
     "db:migrate": "npm run db:migrate -w backend",
     "build": "npm run build --workspaces"
