@@ -65,6 +65,26 @@ scripts/             scripts utilitários do repositório
 - **Banco**: tabelas e colunas em `snake_case` português no SQL, `camelCase` no TypeScript. Regras de integridade (unique, check, enum, FK) ficam no banco e têm teste em `backend/test/db/` (PGlite, ver ADR 0002). Mudou o schema? Gere a migration e inclua o `.sql` no mesmo PR.
 - **Decisões**: decisão de arquitetura relevante (modelo, framework, deploy) vira um ADR em `docs/adr/`.
 
+## API (backend/src/rotas)
+
+Todas as rotas ficam sob `/api` e respondem JSON. Erros sempre no formato `{ "erro": "...", "detalhes"?: [...] }`.
+Rotas logadas exigem `Authorization: Bearer <token>` (JWT de 7 dias devolvido no cadastro/login).
+
+| Rota | Quem | O que faz |
+| --- | --- | --- |
+| `POST /api/auth/cadastro` | todos | cria conta (`perfil`: `protegido` ou `guardiao`) |
+| `POST /api/auth/login` | todos | entra e recebe o token |
+| `GET /api/auth/eu` | logado | dados da conta do token |
+| `POST /api/vinculos` | protegido | escolhe o guardião pelo e-mail (o guardião **não** se vincula sozinho) |
+| `GET /api/vinculos` | logado | protegido vê o guardião; guardião vê seus protegidos |
+| `DELETE /api/vinculos` | protegido | remove o vínculo atual |
+| `POST /api/alertas` | protegido | envia mensagem suspeita (`mensagem`, `contato?`) para análise |
+| `GET /api/alertas?status=pendente\|decidido` | logado | lista alertas visíveis para quem está logado |
+| `GET /api/alertas/:id` | logado | um alerta (404 se não for seu) |
+| `POST /api/alertas/:id/decisao` | guardião | `bloquear` ou `liberar` (só o guardião do vínculo vigente) |
+
+Regras que não podem ser quebradas: o guardião nunca se vincula sozinho; só o guardião vinculado decide; contato já bloqueado por alguma família é sempre risco alto (regra fixa, independente da IA); se a análise falhar, a API responde 503 e não grava nada.
+
 ## Regras do agente do produto (backend/agent)
 
 - Loop explícito: modelo decide → tool call → execução → resultado volta ao modelo → nova decisão.
@@ -80,4 +100,4 @@ scripts/             scripts utilitários do repositório
 
 ## Variáveis de ambiente
 
-Ver `.env.example`: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `DATABASE_URL` (PostgreSQL no Neon).
+Ver `.env.example`: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `JWT_SECRET` (assina os tokens de login), `DATABASE_URL` (PostgreSQL no Neon).

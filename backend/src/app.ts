@@ -1,13 +1,38 @@
 import express from 'express';
+import type { Analisador } from '../agent/classificacao.js';
+import type { Db } from './db/tipos.js';
+import { tratarErros } from './erros.js';
+import { rotasAlertas } from './rotas/alertas.js';
+import { rotasAuth } from './rotas/auth.js';
+import { rotasVinculos } from './rotas/vinculos.js';
 
-// Esqueleto da API. As rotas do produto entram aqui a partir do dia do backend.
-export function createApp() {
+// Tudo que a API precisa vem de fora ("injeção de dependências"):
+// em produção, o banco do Neon e o analisador real; nos testes, o PGlite e analisadores falsos.
+export type Dependencias = {
+  db: Db;
+  analisador: Analisador;
+  segredoJwt: string;
+};
+
+export function createApp(deps: Dependencias) {
   const app = express();
-  app.use(express.json());
+  // Limite de tamanho: uma mensagem suspeita é texto curto; evita abuso com corpos enormes.
+  app.use(express.json({ limit: '20kb' }));
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  const api = express.Router();
+  api.use('/auth', rotasAuth(deps));
+  api.use('/vinculos', rotasVinculos(deps));
+  api.use('/alertas', rotasAlertas(deps));
+  app.use('/api', api);
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ erro: 'Rota não encontrada.' });
+  });
+  app.use(tratarErros);
 
   return app;
 }
