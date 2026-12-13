@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { analisadorProvisorio } from '../../agent/analisador-provisorio.js';
+import type { Analisador } from '../../agent/classificacao.js';
 import { extrairLinks, LIMITE_CONFERENCIAS_POR_MINUTO, MAX_LINKS } from '../../src/rotas/links.js';
 import { iniciarApi, type Api } from './helpers.js';
 
@@ -13,8 +15,15 @@ afterEach(async () => {
   await api.fechar();
 });
 
-type Resultado = { link: string; dominio?: string; valido: boolean; sinais: string[]; suspeito: boolean };
-type Corpo = { resultados: Resultado[]; suspeito: boolean; ignorados: number };
+type Resultado = { link: string; dominio?: string; valido: boolean; sinais: string[]; suspeito: boolean; oficial: string | null };
+type Corpo = {
+  resultados: Resultado[];
+  suspeito: boolean;
+  ignorados: number;
+  todosOficiais: boolean;
+  ia: { nivelRisco: string; sinais: string[] } | null;
+  iaFalhou: boolean;
+};
 
 async function verificar(texto: unknown, token: string | undefined = maria.token) {
   const res = await api.chamar('POST', '/api/links/verificar', { token, corpo: { texto } });
@@ -117,5 +126,129 @@ describe('extrairLinks', () => {
 
   it('repetido conta uma vez', () => {
     expect(extrairLinks('bit.ly/a bit.ly/a').links).toEqual(['bit.ly/a']);
+  });
+});
+
+describe('sites oficiais e opinião da IA', () => {
+  // Troca a API do beforeEach por uma com um analisador controlado pelo teste.
+  async function comAnalisador(analisador: Analisador) {
+    await api.fechar();
+    api = await iniciarApi({ analisador });
+    maria = await api.criarConta('protegido', 'maria@exemplo.com', 'Maria');
+  }
+
+  const RISCO_ALTO = {
+    canal: 'outro' as const,
+    desculpa: null,
+    valor_pedido: null,
+    nivel_risco: 'alto' as const,
+    sinais: ['promete prêmio para quem clicar'],
+  };
+
+  it('YouTube e OLX: site oficial verificado, sem gastar a IA', async () => {
+    const analisador = vi.fn<Analisador>(async () => RISCO_ALTO);
+    await comAnalisador(analisador);
+
+    for (const [texto, nome] of [
+      ['https://www.youtube.com/watch?v=abc', 'YouTube'],
+      ['youtu.be/abc', 'YouTube'],
+      ['https://www.olx.com.br/anuncio/123', 'OLX'],
+    ] as const) {
+      const { corpo } = await verificar(texto);
+      expect(corpo, texto).toMatchObject({ todosOficiais: true, suspeito: false, ia: null, iaFalhou: false });
+      expect(corpo.resultados[0]?.oficial, texto).toBe(nome);
+    }
+    expect(analisador).not.toHaveBeenCalled();
+  });
+
+  it('imitação de site oficial é apontada (ex.: "olx-pagamento")', async () => {
+    const { corpo } = await verificar('https://olx-pagamento-seguro.com/pedido');
+    expect(corpo.resultados[0]).toMatchObject({ oficial: null, suspeito: true });
+    expect(corpo.resultados[0]!.sinais.join(' ')).toMatch(/usa o nome OLX, mas não é o site oficial/);
+  });
+
+  it('serviço onde qualquer um cria página (sites.google.com) NÃO conta como oficial', async () => {
+    const { corpo } = await verificar('https://sites.google.com/view/premio-itau');
+    expect(corpo.resultados[0]?.oficial).toBeNull();
+    expect(corpo.todosOficiais).toBe(false);
+  });
+
+  it('endereço oficial com truque não vale como oficial (ex.: sem https)', async () => {
+    const { corpo } = await verificar('http://youtube.com');
+    expect(corpo.resultados[0]).toMatchObject({ oficial: null, suspeito: true });
+  });
+
+  it('link não oficial: a IA dá a opinião, e risco alto da IA deixa a resposta suspeita', async () => {
+    const analisador = vi.fn<Analisador>(async () => RISCO_ALTO);
+    await comAnalisador(analisador);
+
+    const { corpo } = await verificar('Ganhe 1000 reais: www.premios-da-sorte.com.br');
+    expect(analisador).toHaveBeenCalledWith({ mensagem: 'Ganhe 1000 reais: www.premios-da-sorte.com.br', contato: null });
+    expect(corpo.ia).toEqual({ nivelRisco: 'alto', sinais: ['promete prêmio para quem clicar'] });
+    expect(corpo.suspeito).toBe(true);
+  });
+
+  it('NÃO é oficial: wa.me, redirecionadores, outros protocolos e prefeituras', async () => {
+    for (const texto of [
+      'wa.me/5511988887777',
+      'https://api.whatsapp.com/send?phone=5511988887777',
+      'https://www.google.com/url?q=https://golpe.xyz',
+      'https://www.youtube.com/redirect?q=https://golpe.xyz',
+      'https://www.facebook.com/l.php?u=https%3A%2F%2Fgolpe.xyz',
+      'javascript://youtube.com/%0aalert(1)',
+      'intent://wa.me/#Intent;end',
+      'ftp://youtube.com',
+    ]) {
+      // API nova a cada caso: são mais casos que o limite de conferências por minuto.
+      await comAnalisador(analisadorProvisorio);
+      const { corpo } = await verificar(texto);
+      expect(corpo.resultados[0]?.oficial, texto).toBeNull();
+      expect(corpo.resultados[0]?.suspeito, texto).toBe(true);
+      expect(corpo.todosOficiais, texto).toBe(false);
+    }
+    const prefeitura = await verificar('https://www.prefeitura-qualquer.sp.gov.br');
+    expect(prefeitura.corpo.resultados[0]?.oficial).toBeNull();
+  });
+
+  it('imitação com "gov.br." ou "wa.me." no meio do endereço é apontada', async () => {
+    for (const texto of ['https://servicos.gov.br.regularize-cpf.com', 'https://wa.me.golpe.com/x']) {
+      const { corpo } = await verificar(texto);
+      expect(corpo.resultados[0]!.sinais.join(' '), texto).toMatch(/não é o site oficial/);
+    }
+  });
+
+  it('www.caixa.gov.br aparece como Caixa', async () => {
+    const { corpo } = await verificar('https://www.caixa.gov.br');
+    expect(corpo.resultados[0]?.oficial).toBe('Caixa');
+  });
+
+  it('link oficial com frase em volta: a IA lê a frase (pode ser o golpe)', async () => {
+    const analisador = vi.fn<Analisador>(async () => RISCO_ALTO);
+    await comAnalisador(analisador);
+    const { corpo } = await verificar('Faça o Pix para a chave 11999990000 e veja o vídeo youtube.com/watch?v=x');
+    expect(analisador).toHaveBeenCalled();
+    expect(corpo).toMatchObject({ todosOficiais: true, suspeito: true });
+    expect(corpo.ia?.nivelRisco).toBe('alto');
+  });
+
+  it('só a pessoa protegida usa a rota (guardião: 403)', async () => {
+    const ana = await api.criarConta('guardiao', 'ana@exemplo.com', 'Ana');
+    const res = await verificar('youtube.com', ana.token);
+    expect(res.status).toBe(403);
+  });
+
+  it('se a IA falhar, responde mesmo assim com a conferência do endereço', async () => {
+    await comAnalisador(async () => {
+      throw new Error('cota esgotada');
+    });
+    const { status, corpo } = await verificar('bit.ly/premio');
+    expect(status).toBe(200);
+    expect(corpo).toMatchObject({ ia: null, iaFalhou: true, suspeito: true });
+  });
+
+  it('resposta da IA fora do formato conta como falha (não vai para a tela)', async () => {
+    await comAnalisador(async () => ({ nivel_risco: 'seguro' }) as never);
+    const { corpo } = await verificar('www.loja-qualquer.com.br');
+    expect(corpo).toMatchObject({ ia: null, iaFalhou: true });
   });
 });

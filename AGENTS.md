@@ -82,7 +82,7 @@ Rotas logadas exigem `Authorization: Bearer <token>` (JWT de 7 dias devolvido no
 | `GET /api/alertas?status=pendente\|decidido` | logado | lista alertas visíveis para quem está logado |
 | `GET /api/alertas/:id` | logado | um alerta (404 se não for seu) |
 | `POST /api/alertas/:id/decisao` | guardião | `bloquear` ou `liberar` (só o guardião do vínculo vigente) |
-| `POST /api/links/verificar` | logado | confere na hora os links de um texto (`texto`), sem IA, sem gravar e **sem acessar** os sites |
+| `POST /api/links/verificar` | logado | confere na hora os links de um texto (`texto`): regras fixas, lista de sites oficiais (`src/servicos/sites-oficiais.ts`) e opinião da IA (pulada se todos forem oficiais). Não grava e **não acessa** os sites |
 
 Regras que não podem ser quebradas: o guardião nunca se vincula sozinho; só o guardião vinculado decide; contato já bloqueado por alguma família é sempre risco alto (regra fixa, independente da IA); se a análise falhar, a API responde 503 e não grava nada.
 
