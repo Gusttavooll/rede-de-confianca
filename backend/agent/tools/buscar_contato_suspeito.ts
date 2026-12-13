@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { contatoSuspeito } from '../../src/db/schema/index.js';
 import type { Db } from '../../src/db/tipos.js';
 import { normalizarContato } from '../../src/servicos/contato.js';
-import type { ResultadoTool, ToolDoAgente } from './tipos.js';
+import type { ContextoAnalise, ResultadoTool, ToolDoAgente } from './tipos.js';
 
 const parametros = z.object({
   contato: z
@@ -19,18 +19,22 @@ export function criarBuscarContatoSuspeito(db: Db): ToolDoAgente {
     name: 'buscar_contato_suspeito',
     description:
       'Verifica na rede de famílias se o contato que enviou a mensagem já foi bloqueado como golpe e por quantas famílias. ' +
-      'Use sempre que houver um contato informado. Devolve encontrado, total_bloqueios e ultimo_bloqueio_em.',
+      'Use sempre que houver um contato informado, passando esse mesmo contato. Devolve encontrado e total_bloqueios.',
     parameters: parametros,
-    async execute(args): Promise<ResultadoTool> {
+    async execute(args, contexto?: ContextoAnalise): Promise<ResultadoTool> {
       const parsed = parametros.safeParse(args);
       if (!parsed.success) return { ok: false, erro: 'argumentos inválidos: informe "contato" como texto' };
 
+      // Só o contato DESTE alerta pode ser consultado. Sem isso, uma mensagem com injection poderia fazer
+      // o modelo usar a tool para descobrir se OUTROS números estão na rede.
+      const informado = normalizarContato(contexto?.contato ?? undefined);
+      if (!informado) return { ok: false, erro: 'nenhum contato foi informado nesta análise' };
       const contato = normalizarContato(parsed.data.contato);
-      if (!contato) return { ok: false, erro: 'contato em formato não reconhecido' };
+      if (contato !== informado) return { ok: false, erro: 'só é possível consultar o contato informado nesta análise' };
 
       try {
         const [linha] = await db
-          .select({ totalBloqueios: contatoSuspeito.totalBloqueios, ultimoBloqueioEm: contatoSuspeito.ultimoBloqueioEm })
+          .select({ totalBloqueios: contatoSuspeito.totalBloqueios })
           .from(contatoSuspeito)
           .where(eq(contatoSuspeito.contato, contato));
 
@@ -39,7 +43,6 @@ export function criarBuscarContatoSuspeito(db: Db): ToolDoAgente {
           contato,
           encontrado: linha !== undefined,
           total_bloqueios: linha?.totalBloqueios ?? 0,
-          ultimo_bloqueio_em: linha?.ultimoBloqueioEm?.toISOString() ?? null,
         };
       } catch {
         return { ok: false, erro: 'não foi possível consultar a rede agora' };

@@ -8,9 +8,13 @@ export type ValorJson = string | number | boolean | null | ValorJson[] | { [chav
 // Toda tool devolve ok: true com os dados, ou ok: false com um erro curto. Nunca lança exceção.
 export type ResultadoTool = { ok: true; [chave: string]: ValorJson } | { ok: false; erro: string };
 
+// O que o LOOP sabe sobre a análise em andamento e o modelo não controla (vem da rota, não do LLM).
+// Serve para a tool recusar pedidos fora do alerta (ex.: consultar na rede um número que não é o informado).
+export type ContextoAnalise = { contato: string | null };
+
 export type ToolDoAgente = {
   name: string;
   description: string;
   parameters: z.ZodObject;
-  execute(args: unknown): Promise<ResultadoTool>;
+  execute(args: unknown, contexto?: ContextoAnalise): Promise<ResultadoTool>;
 };

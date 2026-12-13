@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ResultadoTool, ToolDoAgente, ValorJson } from './tipos.js';
 
 const ENCURTADORES = ['bit.ly', 'tinyurl.com', 'cutt.ly', 'is.gd', 'encurtador.com.br', 'rb.gy', 't.co', 'shorturl.at', 'abre.ai', 'l1nk.dev'];
+const MAX_CARACTERES_LINK = 2000;
 const TLDS_ARRISCADOS = ['xyz', 'top', 'click', 'online', 'site', 'shop', 'live', 'icu', 'buzz', 'info', 'cc', 'tk'];
 
 // Marcas muito imitadas e seus domínios oficiais. Marca no endereço fora destes domínios = imitação.
@@ -25,6 +26,17 @@ function dominioOficial(host: string, dominios: string[]): boolean {
 }
 
 function analisarLink(link: string): { [chave: string]: ValorJson } {
+  // Link longo demais NÃO é cortado: cortar pode mudar o site de destino (ex.: o "@golpe.xyz" do fim
+  // sumiria e sobraria só o nome do banco). Endereço desse tamanho já é sinal de golpe por si só.
+  if (link.length > MAX_CARACTERES_LINK) {
+    return {
+      link: `${link.slice(0, 80)}…`,
+      valido: false,
+      sinais: ['endereço longo demais, feito para esconder o site de destino'],
+      suspeito: true,
+    };
+  }
+
   // "bit.ly/x" (sem http) é comum em mensagens: completa só para conseguir ler o endereço.
   const temProtocolo = /^[a-z][a-z0-9+.-]*:\/\//i.test(link);
   let url: URL;
@@ -55,11 +67,9 @@ function analisarLink(link: string): { [chave: string]: ValorJson } {
   return { link, dominio: host, valido: true, sinais, suspeito: sinais.length > 0 };
 }
 
-// Analisa no máximo 10 links, de até 2000 caracteres cada. Uma mensagem com mais links (ou links
-// enormes) NÃO é recusada, senão o golpista poderia montá-la só para fazer a análise falhar: os
-// excedentes são ignorados e isso é informado. (A mensagem inteira já é limitada a 5000 caracteres.)
+// Analisa no máximo 10 links. Uma mensagem com mais links NÃO é recusada, senão o golpista poderia
+// montá-la só para fazer a análise falhar: os excedentes são ignorados e isso é informado.
 const MAX_LINKS_ANALISADOS = 10;
-const MAX_CARACTERES_LINK = 2000;
 
 const parametros = z.object({
   links: z
@@ -80,7 +90,7 @@ export const verificar_links: ToolDoAgente = {
 
     try {
       const links = parsed.data.links.map((l) => l.trim()).filter((l) => l.length > 0);
-      const resultados = links.slice(0, MAX_LINKS_ANALISADOS).map((l) => analisarLink(l.slice(0, MAX_CARACTERES_LINK)));
+      const resultados = links.slice(0, MAX_LINKS_ANALISADOS).map(analisarLink);
       return {
         ok: true,
         algum_suspeito: resultados.some((r) => r.suspeito === true),
