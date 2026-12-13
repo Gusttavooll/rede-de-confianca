@@ -1,0 +1,73 @@
+/* Telas de uso do app (entrar, criar conta e as próximas). Mesma identidade da página inicial
+   (verde, Plus Jakarta Sans), mas pensadas para uma pessoa idosa: letra grande, poucos elementos,
+   botões altos e mensagens de erro perto do campo. Tudo sob .app para não vazar. */
+.app{
+  --white:#FFFFFF;
+  --mint-50:#F2FBF5;
+  --mint-100:#DCF5E4;
+  --mint-200:#BDEBCD;
+  --green-500:#1E8C4E; /* um pouco mais escuro que o da página inicial: contraste 4,6:1 com branco */
+  --green-700:#137A43;
+  --green-900:#0B3D24;
+  --ink:#0E2A1C;
+  --muted:#4A6155;
+  --erro:#B42318;
+  --erro-fundo:#FDECEA;
+  min-height:100vh;
+  background:var(--mint-50);
+  color:var(--ink);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:20px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.app *{box-sizing:border-box}
+.app :focus-visible{outline:3px solid var(--green-900);outline-offset:3px;border-radius:6px}
+
+/* Topo */
+.app .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1100px;margin:0 auto;padding:20px 24px}
+.app .marca{display:flex;align-items:center;gap:12px;font:inherit;font-size:20px;font-weight:800;color:var(--green-900);background:none;border:0;padding:4px;cursor:pointer}
+.app .marca i{width:32px;height:32px;border-radius:50%;flex:none;
+  background:conic-gradient(from 0deg,var(--green-500),#7FD8A4,var(--mint-100),var(--green-700),var(--green-500));
+  box-shadow:inset 0 0 0 7px var(--mint-50)}
+
+/* Cartão central */
+.app main{padding:12px 20px 64px}
+.app .cartao{max-width:520px;margin:0 auto;background:var(--white);border:1.5px solid var(--mint-100);border-radius:28px;
+  padding:36px 32px;box-shadow:0 30px 80px -50px rgba(11,61,36,.35)}
+.app h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;font-weight:800;color:var(--green-900);margin:0 0 8px}
+.app .apoio{color:var(--muted);margin:0 0 28px}
+
+/* Formulário */
+.app form{display:grid;gap:22px}
+.app fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
+.app legend,.app label.rotulo{font-weight:700;margin-bottom:8px;display:block}
+.app .perfis{display:grid;gap:12px}
+.app .perfil{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:2px solid var(--mint-200);border-radius:16px;cursor:pointer;background:var(--white)}
+.app .perfil:has(input:checked){border-color:var(--green-500);background:var(--mint-50)}
+.app .perfil input{width:24px;height:24px;margin:3px 0 0;accent-color:var(--green-500);flex:none}
+.app .perfil strong{display:block}
+.app .perfil span{display:block;font-size:17px;color:var(--muted)}
+.app input[type="text"],.app input[type="email"],.app input[type="password"]{
+  width:100%;font:inherit;padding:14px 16px;min-height:56px;border:2px solid var(--mint-200);border-radius:14px;background:var(--white);color:var(--ink)}
+.app input[aria-invalid="true"]{border-color:var(--erro)}
+.app .dica{font-size:17px;color:var(--muted);margin:6px 0 0}
+.app .erro-campo{font-size:17px;color:var(--erro);font-weight:600;margin:6px 0 0}
+.app .mostrar{display:flex;align-items:center;gap:10px;font-size:17px;margin-top:10px;cursor:pointer}
+.app .mostrar input{width:22px;height:22px;accent-color:var(--green-500)}
+.app .aviso-erro{background:var(--erro-fundo);color:var(--erro);border-left:6px solid var(--erro);border-radius:0 12px 12px 0;padding:14px 16px;font-weight:600;margin:0}
+
+/* Botões */
+.app .botao{font:inherit;font-weight:800;min-height:60px;padding:0 24px;border-radius:16px;border:0;cursor:pointer;width:100%}
+.app .botao.principal{background:var(--green-500);color:#fff;box-shadow:0 12px 26px -14px rgba(30,140,78,.9)}
+.app .botao.principal:hover{background:var(--green-700)}
+.app .botao.principal:disabled{opacity:.7;cursor:wait}
+.app .botao.secundario{background:var(--mint-50);color:var(--green-900);border:2px solid var(--mint-200)}
+.app .troca{text-align:center;margin:24px 0 0;color:var(--muted)}
+.app .link{font:inherit;font-weight:800;color:var(--green-700);background:none;border:0;padding:4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:560px){
+  .app{font-size:19px}
+  .app .cartao{padding:28px 20px;border-radius:22px}
+  .app h1{font-size:30px}
+}
