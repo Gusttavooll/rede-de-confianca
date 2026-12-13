@@ -37,11 +37,49 @@ export function mascararParaLog(texto: string): string {
   });
 }
 
-// Log padrão: uma linha JSON por evento, com nome, argumentos e resultado, mas com textos mascarados.
+function soSite(link: string): string {
+  try {
+    return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(link) ? link : `https://${link}`).hostname;
+  } catch {
+    return '[link inválido]';
+  }
+}
+
+// Redação POR CAMPO antes de ir para o log. Máscara de números não basta: uma mensagem pode ter
+// "minha senha é AbCdEf..." ou um token dentro de um link. Então:
+// - texto/mensagem (o que o golpista escreveu): só o tamanho;
+// - links: só o site (sem caminho nem parâmetros, onde costumam ir tokens);
+// - contato: só os 4 últimos caracteres;
+// - o resto (nomes de tool, ids de padrão, erros nossos): mascararParaLog.
+function redigirCampo(chave: string, valor: unknown): unknown {
+  if (chave === 'links' && Array.isArray(valor) && valor.every((v) => typeof v === 'string')) return valor.map(soSite);
+  if (typeof valor !== 'string') return valor;
+  if (chave === 'texto' || chave === 'mensagem') return `[texto com ${valor.length} caracteres]`;
+  if (chave === 'contato') return `***${valor.slice(-4)}`;
+  if (chave === 'link') return soSite(valor);
+  return mascararParaLog(valor);
+}
+
+export function redigirParaLog(e: EventoAgente): string {
+  return JSON.stringify(e, (chave, valor: unknown) => redigirCampo(chave, valor));
+}
+
+// Log padrão: uma linha JSON por evento, com nome, argumentos e resultado, já redigidos.
 // (As evals e os testes usam o próprio "registrar" e veem tudo.)
 export const logNoConsole: RegistrarEvento = (e) => {
-  console.info('[agente]', JSON.stringify(e, (_chave, valor: unknown) => (typeof valor === 'string' ? mascararParaLog(valor) : valor)));
+  console.info('[agente]', redigirParaLog(e));
 };
+
+// Faz a espera por uma tool respeitar o prazo total da análise: se o prazo acabar, a análise
+// falha na hora (a rota responde 503) em vez de ficar esperando uma consulta travada.
+function antesDoPrazo<T>(promessa: Promise<T>, prazo: AbortSignal): Promise<T> {
+  if (prazo.aborted) return Promise.reject(new ErroAgente('prazo da análise esgotado'));
+  return new Promise<T>((ok, falha) => {
+    const aoEsgotar = () => falha(new ErroAgente('prazo da análise esgotado'));
+    prazo.addEventListener('abort', aoEsgotar, { once: true });
+    promessa.then(ok, falha).finally(() => prazo.removeEventListener('abort', aoEsgotar));
+  });
+}
 
 async function executarTool(t: ToolDoAgente | undefined, nome: string, args: unknown): Promise<ResultadoTool> {
   if (!t) return { ok: false, erro: `tool "${nome}" não existe` };
@@ -57,8 +95,9 @@ export function criarAgente(opcoes: {
   modelo: LanguageModel;
   tools: ToolDoAgente[];
   registrar?: RegistrarEvento;
+  tempoMaximoMs?: number;
 }): Analisador {
-  const { modelo, tools, registrar = logNoConsole } = opcoes;
+  const { modelo, tools, registrar = logNoConsole, tempoMaximoMs = TEMPO_MAXIMO_ANALISE_MS } = opcoes;
   const sistema = carregarPrompt('sistema');
   const pedido = carregarPrompt('pedido-analise');
   const porNome = new Map(tools.map((t) => [t.name, t]));
@@ -76,7 +115,7 @@ export function criarAgente(opcoes: {
       },
     ];
 
-    const prazo = AbortSignal.timeout(TEMPO_MAXIMO_ANALISE_MS);
+    const prazo = AbortSignal.timeout(tempoMaximoMs);
 
     for (let iteracao = 1; iteracao <= MAX_ITERACOES; iteracao++) {
       const ultima = iteracao === MAX_ITERACOES;
@@ -108,7 +147,7 @@ export function criarAgente(opcoes: {
       // 2 e 3. Executa cada tool pedida (com log) e 4. devolve os resultados ao modelo.
       const resultados: ToolResultPart[] = [];
       for (const chamada of passo.toolCalls) {
-        const resultado = await executarTool(porNome.get(chamada.toolName), chamada.toolName, chamada.input);
+        const resultado = await antesDoPrazo(executarTool(porNome.get(chamada.toolName), chamada.toolName, chamada.input), prazo);
         registrar({ evento: 'tool_call', iteracao, tool: chamada.toolName, argumentos: chamada.input, resultado });
         resultados.push({
           type: 'tool-result',

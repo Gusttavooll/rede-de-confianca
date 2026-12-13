@@ -2,7 +2,7 @@
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { MAX_ITERACOES, criarAgente, mascararParaLog, type EventoAgente } from '../../agent/loop.js';
+import { ErroAgente, MAX_ITERACOES, criarAgente, mascararParaLog, redigirParaLog, type EventoAgente } from '../../agent/loop.js';
 import type { ResultadoTool, ToolDoAgente } from '../../agent/tools/tipos.js';
 
 type Parte = { type: 'tool-call'; toolCallId: string; toolName: string; input: string } | { type: 'text'; text: string };
@@ -221,5 +221,38 @@ describe('log das tool calls', () => {
     expect(mascararParaLog('o código é 482913')).toBe('o código é **2913');
     expect(mascararParaLog('x'.repeat(200))).toHaveLength(81);
     expect(mascararParaLog('R$ 800 no dia 12')).toBe('R$ 800 no dia 12'); // números curtos ficam
+  });
+
+  it('redige por campo: texto vira só o tamanho, link vira só o site, contato só o final', () => {
+    const linha = redigirParaLog({
+      evento: 'tool_call',
+      iteracao: 1,
+      tool: 'verificar_links',
+      argumentos: { texto: 'Minha senha é AbCdEfGhIjKlMnOp', contato: 'maria.silva@exemplo.com', links: ['https://golpe.xyz/entrar?token=SEGREDO123abc'] },
+      resultado: { ok: true, links: [{ link: 'https://golpe.xyz/entrar?token=SEGREDO123abc', dominio: 'golpe.xyz' }] },
+    });
+
+    expect(linha).not.toMatch(/AbCdEfGh|SEGREDO|maria\.silva|entrar/);
+    expect(linha).toContain('[texto com 30 caracteres]');
+    expect(linha).toContain('***.com');
+    expect(linha).toContain('"golpe.xyz"');
+    expect(linha).toContain('"tool":"verificar_links"'); // nome da tool continua no log
+  });
+});
+
+describe('prazo total da análise', () => {
+  it('vale também durante as tools: tool travada faz a análise falhar no prazo, sem ficar pendurada', async () => {
+    const travada: ToolDoAgente = {
+      name: 'travada',
+      description: 'nunca responde',
+      parameters: z.object({}),
+      execute: () => new Promise<ResultadoTool>(() => {}),
+    };
+    const modelo = modeloComRoteiro([pedirTool('c1', 'travada', {})], [responder(GOLPE)]);
+    const agente = criarAgente({ modelo, tools: [travada], registrar: () => {}, tempoMaximoMs: 50 });
+
+    const inicio = Date.now();
+    await expect(agente(ENTRADA)).rejects.toBeInstanceOf(ErroAgente);
+    expect(Date.now() - inicio).toBeLessThan(2000);
   });
 });
