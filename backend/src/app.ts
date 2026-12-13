@@ -4,6 +4,7 @@ import type { Db } from './db/tipos.js';
 import { tratarErros } from './erros.js';
 import { rotasAlertas } from './rotas/alertas.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasLinks } from './rotas/links.js';
 import { rotasVinculos } from './rotas/vinculos.js';
 
 // Tudo que a API precisa vem de fora ("injeção de dependências"):
@@ -27,6 +28,7 @@ export function createApp(deps: Dependencias) {
   api.use('/auth', rotasAuth(deps));
   api.use('/vinculos', rotasVinculos(deps));
   api.use('/alertas', rotasAlertas(deps));
+  api.use('/links', rotasLinks(deps));
   app.use('/api', api);
 
   app.use('/api', (_req, res) => {

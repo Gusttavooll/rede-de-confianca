@@ -1,7 +1,7 @@
 // Tool: analisa links da mensagem SEM abri-los (nenhum acesso à internet: abrir o link de um golpista
 // seria perigoso e permitiria usar o servidor para acessar endereços internos).
 import { z } from 'zod';
-import type { ResultadoTool, ToolDoAgente, ValorJson } from './tipos.js';
+import type { ResultadoTool, ToolDoAgente } from './tipos.js';
 
 const ENCURTADORES = ['bit.ly', 'tinyurl.com', 'cutt.ly', 'is.gd', 'encurtador.com.br', 'rb.gy', 't.co', 'shorturl.at', 'abre.ai', 'l1nk.dev'];
 const MAX_CARACTERES_LINK = 2000;
@@ -25,7 +25,16 @@ function dominioOficial(host: string, dominios: string[]): boolean {
   return dominios.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
-function analisarLink(link: string): { [chave: string]: ValorJson } {
+export type ResultadoLink = {
+  link: string;
+  dominio?: string;
+  valido: boolean;
+  sinais: string[];
+  suspeito: boolean;
+};
+
+// Também usada pela rota POST /api/links/verificar (botão "Conferir um site ou link").
+export function analisarLink(link: string): ResultadoLink {
   // Link longo demais NÃO é cortado: cortar pode mudar o site de destino (ex.: o "@golpe.xyz" do fim
   // sumiria e sobraria só o nome do banco). Endereço desse tamanho já é sinal de golpe por si só.
   if (link.length > MAX_CARACTERES_LINK) {
