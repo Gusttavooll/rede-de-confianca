@@ -17,8 +17,8 @@ export type Dependencias = {
 
 export function createApp(deps: Dependencias) {
   const app = express();
-  // No ar, a requisição passa pela Vercel e pelo balanceador do Render antes de chegar aqui.
-  // Confia só no proxy imediato (o do Render). Os limites de uso contam por conta, não por IP.
+  // No ar, a requisição passa pelo proxy da Vercel, que entrega o IP de quem chamou.
+  // Confia só nesse proxy imediato. Os limites de análise contam por conta; o de login, por IP.
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   // Limite de tamanho: uma mensagem suspeita é texto curto; evita abuso com corpos enormes.
