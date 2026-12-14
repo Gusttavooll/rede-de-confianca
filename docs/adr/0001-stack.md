@@ -57,5 +57,4 @@ Na hora do deploy, o Render passou a exigir cartão de crédito até para o plan
 - `backend/src/server.ts` (com `listen`) continua sendo o jeito de rodar no computador ou numa hospedagem com processo contínuo.
 - (+) Sem cartão, um endereço só e um deploy só. A função não "dorme" como o Render grátis, embora a primeira chamada depois de um tempo parado leve alguns segundos.
 - (−) Cada análise precisa terminar dentro do tempo máximo da função (`maxDuration`: 60 s). O agente já tem limite de voltas (`MAX_ITERACOES`).
-- (−) Os limites de uso ficam na memória de cada instância da função. Para a demo isso basta; em escala, teriam de ir para um armazenamento compartilhado.
-
+- (−) Os limites de uso ficam na memória de cada instância da função. Para a demo isso basta; em escala, teriam de ir para um armazenamento compartilhado.- (−) As migrations **não** rodam no build da Vercel: o banco de produção (branch `producao` do Neon) foi criado só com a estrutura ("schema only"), já com todas as tabelas, mas sem o registro de migrations aplicadas. Quando houver uma migration nova, ela é aplicada à mão, com `DATABASE_URL` apontando para a produção, depois de conferida no banco de desenvolvimento.
