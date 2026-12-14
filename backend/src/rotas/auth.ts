@@ -1,5 +1,6 @@
 // Rotas de conta: cadastro, login e "quem sou eu".
 import { Router } from 'express';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Dependencias } from '../app.js';
@@ -25,12 +26,27 @@ const loginSchema = z.object({
   senha: z.string().min(1).max(128),
 });
 
+// Cadastro e login rodam scrypt (de propósito lento) e acessam o banco ANTES de existir uma conta:
+// limite por endereço, para ninguém sobrecarregar a API martelando essas rotas. Folgado (60/min) porque,
+// atrás da Vercel, várias pessoas podem chegar pelo mesmo endereço (ex.: uma turma criando conta junto).
+export const LIMITE_ENTRADAS_POR_MINUTO = 60;
+
 const tabelaDo = (perfil: Perfil) => (perfil === 'protegido' ? protegido : guardiao);
 
 export function rotasAuth({ db, segredoJwt }: Dependencias) {
   const rotas = Router();
+  const limitarEntradas = rateLimit({
+    windowMs: 60_000,
+    limit: LIMITE_ENTRADAS_POR_MINUTO,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => ipKeyGenerator(req.ip ?? 'desconhecido'),
+    handler: (_req, res) => {
+      res.status(429).json({ erro: 'Muitas tentativas em pouco tempo. Espere um minuto e tente de novo.' });
+    },
+  });
 
-  rotas.post('/cadastro', async (req, res) => {
+  rotas.post('/cadastro', limitarEntradas, async (req, res) => {
     const dados = cadastroSchema.parse(req.body);
     const tabela = tabelaDo(dados.perfil);
     const senhaHash = await gerarHashSenha(dados.senha);
@@ -49,7 +65,7 @@ export function rotasAuth({ db, segredoJwt }: Dependencias) {
     res.status(201).json({ token, usuario });
   });
 
-  rotas.post('/login', async (req, res) => {
+  rotas.post('/login', limitarEntradas, async (req, res) => {
     const dados = loginSchema.parse(req.body);
     const tabela = tabelaDo(dados.perfil);
     const [conta] = await db.select().from(tabela).where(eq(tabela.email, dados.email));

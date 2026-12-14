@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { protegido } from '../../src/db/schema/index.js';
+import { LIMITE_ENTRADAS_POR_MINUTO } from '../../src/rotas/auth.js';
 import { iniciarApi, type Api } from './helpers.js';
 
 let api: Api;
@@ -104,4 +105,17 @@ describe('GET /api/auth/eu', () => {
     const res = await api.chamar('GET', '/api/auth/eu', { token: alterado });
     expect(res.status).toBe(401);
   });
+});
+
+describe('limite de tentativas no cadastro e no login', () => {
+  it('depois de muitas tentativas seguidas responde 429, com mensagem clara', async () => {
+    let ultimo = 0;
+    for (let i = 0; i <= LIMITE_ENTRADAS_POR_MINUTO; i++) {
+      const res = await api.chamar('POST', '/api/auth/login', {
+        corpo: { perfil: 'protegido', email: 'ninguem@exemplo.com', senha: 'x' },
+      });
+      ultimo = res.status;
+    }
+    expect(ultimo).toBe(429);
+  }, 120_000);
 });
