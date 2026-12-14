@@ -16,7 +16,7 @@ Projeto final da Especialização em Desenvolvimento com IA, feito por uma pesso
 | Frontend | React + Vite |
 | Backend | Node.js + Express |
 | Banco | PostgreSQL no **Neon** (plano gratuito) |
-| Deploy | Vercel (frontend) + Render (backend) |
+| Deploy | Vercel (frontend e API, ver atualização no fim) + Neon |
 | Testes | Vitest (unidade/integração), Playwright (e2e, a configurar) |
 | Qualidade | ESLint + typescript-eslint, `tsc --noEmit`, Husky, commitlint (Conventional Commits) |
 | LLM | Provedor e modelo por variável de ambiente (`LLM_PROVIDER`, `LLM_MODEL`); Google Gemini, ver [ADR 0003](0003-provedor-llm.md) |
@@ -48,3 +48,14 @@ O provedor ainda não foi escolhido. Para não travar o resto, o código do agen
 - **Next.js full-stack**: um deploy só, mas mistura front e back e aumenta o risco de a chave do LLM vazar para o cliente; a rubrica pede backend com API própria bem separado.
 - **Python (FastAPI) no backend**: bom ecossistema de IA, mas duas linguagens em 7 dias é mais atrito.
 - **Supabase**: Postgres + extras que não vamos usar; pausa no plano gratuito.
+
+## Atualização (14/12/2026): API também na Vercel
+
+Na hora do deploy, o Render passou a exigir cartão de crédito até para o plano gratuito. Para não depender de cartão, a API passou a rodar **também na Vercel**, como uma função (`api/index.js`) que usa o mesmo backend compilado. Fica um projeto só na Vercel: as telas e `/api/*` saem do mesmo endereço, sem CORS.
+
+- O backend continua separado do frontend, com a sua própria pasta, testes e build. Só a hospedagem mudou.
+- `backend/src/server.ts` (com `listen`) continua sendo o jeito de rodar no computador ou numa hospedagem com processo contínuo.
+- (+) Sem cartão, um endereço só e um deploy só. A função não "dorme" como o Render grátis, embora a primeira chamada depois de um tempo parado leve alguns segundos.
+- (−) Cada análise precisa terminar dentro do tempo máximo da função (`maxDuration`: 60 s). O agente já tem limite de voltas (`MAX_ITERACOES`).
+- (−) Os limites de uso ficam na memória de cada instância da função. Para a demo isso basta; em escala, teriam de ir para um armazenamento compartilhado.
+
