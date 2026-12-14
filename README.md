@@ -12,26 +12,11 @@
 
 **Quem tem a dor:** pessoas idosas que recebem mensagens de golpe pelo WhatsApp e por SMS. Também sofrem os filhos e netos, que só ficam sabendo depois que o Pix já foi feito.
 
-<!--
-PREENCHER (Gustavo): a pessoa real que motivou o projeto. Exemplos do que colocar:
-- quem é (sem expor dados: "minha avó, 78 anos", "a mãe de um amigo")
-- o que aconteceu (qual golpe, quanto perdeu ou quase perdeu)
-- um print da mensagem de golpe, com nomes e números borrados (salve em docs/img/)
--->
-> **Caso real:** _[preencher: quem é a pessoa, qual golpe recebeu e o que aconteceu]_
+**Evidência:**
 
-**Evidência e custo:**
-
-<!--
-PREENCHER com números de fontes públicas, citando o link. Exemplos de onde procurar:
-- Anuário Brasileiro de Segurança Pública (Fórum Brasileiro de Segurança Pública): estelionatos por meio eletrônico
-- Febraban: dados sobre golpes contra clientes, como o do falso parente e o da falsa central
-- Banco Central: regras do Pix e do MED (Mecanismo Especial de Devolução)
-Não coloque número sem fonte.
--->
-- _[preencher: quantos golpes por ano, com fonte]_
-- _[preencher: quanto se perde por golpe ou no total, com fonte]_
-- Um Pix cai na hora e quase nunca volta. Por isso a defesa precisa agir **antes** do pagamento.
+- **2.261.055 estelionatos registrados no Brasil em 2025**, cerca de 258 por hora, e **429,8% a mais do que em 2018**, segundo o Anuário Brasileiro de Segurança Pública 2026, do Fórum Brasileiro de Segurança Pública ([Brasil 61, 28/07/2026](https://brasil61.com/n/anuario-de-seguranca-publica-brasil-registrou-mais-de-2-2-milhoes-de-casos-de-estelionato-em-2025-bras2616801)).
+- As **tentativas de golpe financeiro contra idosos cresceram 60%** desde o início da quarentena da covid-19, segundo a Febraban ([Agência Brasil, 02/09/2020](https://agenciabrasil.ebc.com.br/economia/noticia/2020-09/golpes-financeiros-contra-idosos-cresceram-60-diz-febraban)).
+- Um Pix cai na hora, e recuperar o dinheiro depois é difícil. Por isso a defesa precisa agir **antes** do pagamento.
 
 ## A solução
 
