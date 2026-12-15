@@ -121,7 +121,7 @@ Sem chave de LLM, use `NODE_ENV=development` no `.env`: a API usa uma análise *
 | `npm run typecheck` | confere os tipos (frontend e backend) |
 | `npm test` | roda todos os testes |
 | `npm run evals` | roda o agente real contra os casos fixos (precisa da chave do LLM) |
-| `npm run e2e` | testes de ponta a ponta: sobe a API (com a análise provisória) e as telas, e usa o app num navegador. Precisa do `DATABASE_URL` no `.env` e das portas 3000 e 5173 livres; na primeira vez, rode `npx playwright install chromium` |
+| `npm run e2e` | testes de ponta a ponta: sobe a API (com a análise provisória) e as telas, e usa o app num navegador. Precisa de `E2E_DATABASE_URL` no `.env` (um banco de testes ou de desenvolvimento, nunca o de produção) e das portas 3000 e 5173 livres; na primeira vez, rode `npx playwright install chromium` |
 
 Mais detalhes em [AGENTS.md](AGENTS.md).
 

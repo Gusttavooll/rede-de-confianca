@@ -1,10 +1,30 @@
 // Testes de ponta a ponta (Playwright): sobem a API e as telas e usam o app como uma pessoa usaria.
 // A API roda em modo desenvolvimento com a análise PROVISÓRIA (palavras-chave), sem chamar o LLM:
 // o teste fica rápido, de graça e previsível. O agente com LLM é coberto pelas evals (npm run evals).
-// Usa o banco do DATABASE_URL do .env (o de desenvolvimento) e cria contas novas a cada execução.
+//
+// Os testes CRIAM contas, vínculos, alertas e decisões. Por isso o banco precisa ser escolhido de
+// propósito: E2E_DATABASE_URL (no .env ou no ambiente) aponta para um banco só de testes ou de
+// desenvolvimento, nunca o de produção. Sem ela, os testes nem começam.
+import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
-const semLlm = { NODE_ENV: 'development', LLM_PROVIDER: '', LLM_MODEL: '', LLM_API_KEY: '' };
+if (existsSync('.env')) process.loadEnvFile('.env');
+
+const bancoDeTeste = process.env.E2E_DATABASE_URL?.trim();
+if (!bancoDeTeste) {
+  throw new Error(
+    'Defina E2E_DATABASE_URL (no .env) com um banco de TESTES ou de desenvolvimento. Os e2e gravam dados nele; nunca use o de produção.',
+  );
+}
+
+const ambienteDaApi = {
+  ...process.env,
+  NODE_ENV: 'development',
+  DATABASE_URL: bancoDeTeste,
+  LLM_PROVIDER: '',
+  LLM_MODEL: '',
+  LLM_API_KEY: '',
+} as Record<string, string>;
 
 export default defineConfig({
   testDir: '.',
@@ -22,7 +42,7 @@ export default defineConfig({
       command: 'npm run dev:backend',
       cwd: '..',
       url: 'http://localhost:3000/health',
-      env: { ...process.env, ...semLlm } as Record<string, string>,
+      env: ambienteDaApi,
       reuseExistingServer: false,
       timeout: 60_000,
     },
