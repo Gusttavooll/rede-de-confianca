@@ -31,5 +31,6 @@ Cenário: ANL-01 golpe do "troquei de número" vira risco alto
 
 ## Onde é verificado
 - ANL-01, ANL-02, ANL-09: `e2e/fluxo-central.spec.ts`
-- ANL-03, ANL-04, ANL-05, ANL-06: `backend/test/api/alertas.test.ts`
+- ANL-03, ANL-04, ANL-06: `backend/test/api/alertas.test.ts`
+- ANL-05: `backend/test/api/alertas.test.ts` (mensagem vazia e o teste "ANL-05: recusa mensagem com mais de 5.000 caracteres")
 - ANL-07, ANL-08: `evals/` (casos de prompt injection e de links) e `backend/test/agent/`

@@ -9,7 +9,7 @@ npm run e2e
 
 - O Playwright sobe a API (`npm run dev:backend`) e as telas (`npm run dev:frontend`) sozinho. As portas 3000 e 5173 precisam estar livres.
 - A API roda com a **análise provisória** (palavras-chave), sem chamar o LLM: o teste é rápido, de graça e previsível. O agente com LLM é testado pelas evals (`npm run evals`).
-- Usa o banco do `DATABASE_URL` do `.env` (o de desenvolvimento) e cria contas novas a cada execução, com e-mails `@exemplo.com`.
+- Os testes **gravam** contas, alertas e decisões, então o banco é escolhido de propósito: `E2E_DATABASE_URL` no `.env`, apontando para um banco de testes ou de desenvolvimento, **nunca o de produção**. Sem ela, os testes nem começam. Cada execução cria contas novas, com e-mails `@exemplo.com`.
 
 | Arquivo | O que cobre |
 | --- | --- |
