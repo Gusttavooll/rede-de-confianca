@@ -1,6 +1,12 @@
 # Specs
 
-Uma spec por feature central, com critérios de aceite em EARS ou cenários BDD (Given/When/Then).
-Cada critério tem um ID (ex.: `ANL-01`) que os testes e2e citam, para ligar teste e critério.
+Uma spec por funcionalidade central, com critérios de aceite em EARS e o cenário principal em BDD (Dado/Quando/Então).
+Cada critério tem um ID que os testes citam, para ligar teste e critério.
 
-Specs previstas (14/12): análise da mensagem suspeita, decisão do guardião (BLOQUEAR/LIBERAR), login dos dois perfis.
+| Spec | IDs |
+| --- | --- |
+| [Análise da mensagem suspeita](analise-mensagem.md) | `ANL-01` a `ANL-09` |
+| [Decisão do guardião](decisao-guardiao.md) | `DEC-01` a `DEC-07` |
+| [Contas e vínculo com o guardião](conta-e-vinculo.md) | `CTA-01` a `CTA-04`, `VIN-01` a `VIN-04` |
+
+Cada spec termina com a seção "Onde é verificado", que aponta o teste de cada critério.

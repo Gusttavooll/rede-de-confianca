@@ -88,11 +88,13 @@ Decisões registradas em ADRs: [stack e deploy](docs/adr/0001-stack.md), [acesso
 | Backend | Node.js, Express, TypeScript estrito, zod, JWT, express-rate-limit |
 | Agente | Vercel AI SDK com Google Gemini (`gemini-3.5-flash-lite`), 3 tools próprias, structured output |
 | Banco | PostgreSQL no Neon, Drizzle ORM com migrations versionadas; testes do banco com PGlite |
-| Qualidade | ESLint, `tsc` estrito, Vitest (frontend e backend), evals do agente, Husky + commitlint |
+| Qualidade | ESLint, `tsc` estrito, Vitest (frontend e backend), Playwright (ponta a ponta), evals do agente, Husky + commitlint |
 | CI | GitHub Actions com 4 checks (lint, type check, testes, evals) e revisão do CodeRabbit em todo PR |
 | Deploy | Vercel (telas e API como função) + Neon (banco) |
 
 **Testes:** 165 no backend (rotas, regras do banco, loop do agente com modelo falso) e 59 nas telas. As **evals** rodam o agente real contra 7 casos fixos, incluindo **prompt injection** e uma mensagem com 15 links para tentar travar a análise.
+
+**Specs e testes de ponta a ponta:** cada funcionalidade central tem uma spec em [`specs/`](specs/) com critérios de aceite numerados (`ANL-01`, `DEC-01`, `VIN-01`...). Os testes do Playwright em [`e2e/`](e2e/) abrem o app num navegador de celular, fazem o fluxo central (Maria pede ajuda, a análise dá risco alto, Ana bloqueia) e citam no nome os IDs que validam.
 
 ## Como rodar no seu computador
 
@@ -119,6 +121,7 @@ Sem chave de LLM, use `NODE_ENV=development` no `.env`: a API usa uma análise *
 | `npm run typecheck` | confere os tipos (frontend e backend) |
 | `npm test` | roda todos os testes |
 | `npm run evals` | roda o agente real contra os casos fixos (precisa da chave do LLM) |
+| `npm run e2e` | testes de ponta a ponta: sobe a API (com a análise provisória) e as telas, e usa o app num navegador. Precisa do `DATABASE_URL` no `.env` e das portas 3000 e 5173 livres; na primeira vez, rode `npx playwright install chromium` |
 
 Mais detalhes em [AGENTS.md](AGENTS.md).
 
@@ -135,16 +138,20 @@ Mais detalhes em [AGENTS.md](AGENTS.md).
 | --- | --- | --- |
 | Vercel (telas e API) | Hobby (grátis) | R$ 0 |
 | Neon (banco) | Free | R$ 0 |
-| Google Gemini (IA) | Pago por uso (tokens) | _[preencher]_ |
+| Google Gemini (IA) | Pago por uso (tokens) | |
 
-<!--
-PREENCHER o custo da IA. Como estimar:
-1. Cada análise faz até 5 chamadas ao modelo (MAX_ITERACOES em backend/agent/loop.ts); na prática, 2 ou 3.
-2. Veja quantos tokens uma análise gasta no painel do Google AI Studio (Usage) depois de algumas análises.
-3. Multiplique pelo preço atual do gemini-3.5-flash-lite em ai.google.dev/pricing e por quantas análises/mês espera
-   (ex.: 100 famílias x 10 mensagens = 1.000 análises).
--->
 Para uma demonstração e um piloto pequeno, a infraestrutura cabe nos planos gratuitos. O custo que cresce com o uso é o da IA, cobrada por tokens. Os limites de uso controlam só a **frequência por conta** (10 análises e 5 conferências de link por minuto). Eles evitam abuso de uma conta, mas **não são um orçamento**: não há teto global nem mensal de gasto com a IA. Para isso, defina um limite de gasto no painel do provedor do LLM.
+
+## Limitações conhecidas
+
+Decisões conscientes para o prazo do projeto, com o caminho para resolver cada uma:
+
+- **O e-mail do guardião não é verificado.** Alguém poderia criar a conta de guardião com o e-mail de um familiar antes dele. A correção é confirmar o e-mail (ou um convite com aceite) antes de liberar o vínculo.
+- **Um único bloqueio já marca o contato na rede.** Contas falsas poderiam marcar um número inocente. Hoje conta no máximo um bloqueio por guardião; o próximo passo é exigir bloqueios de várias famílias diferentes, com prazo de validade e um jeito de contestar.
+- **A rede só conhece o contato digitado no campo próprio.** O número não é tirado do texto da mensagem.
+- **Os limites de uso ficam na memória de cada instância** da função na Vercel. Bastam para a demonstração; em escala, precisam de um armazenamento compartilhado.
+- **Textos fora do assunto** ("bom dia", "que horas são?") também são analisados e viram alerta. O plano é a IA reconhecer esses casos, com uma regra fixa que nunca deixa passar texto com link, valor, Pix ou código.
+- **O site público é uma demonstração**, com dados de exemplo. No plano gratuito do Gemini, o Google pode usar o conteúdo enviado (ver [ADR 0003](docs/adr/0003-provedor-llm.md)).
 
 ## Quem fez o quê
 
