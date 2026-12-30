@@ -95,9 +95,7 @@ export function conferirLink(link: string): LinkConferido {
   if (!r.valido || !host) return { ...r, oficial: null };
 
   const extras: string[] = [];
-  // Só http e https são endereços de site. "javascript:", "intent:" (Android), "ftp:"... são truques.
   const protocolo = /^([a-z][a-z0-9+.-]*):\/\//i.exec(link)?.[1]?.toLowerCase();
-  if (protocolo && protocolo !== 'http' && protocolo !== 'https') extras.push('tipo de endereço incomum, usado para enganar');
   if (redireciona(link)) extras.push('o endereço manda para outro site, escondido no meio do link');
   if (host === 'wa.me' || (host === 'api.whatsapp.com' && /^\/send/i.test(caminho(link)))) {
     extras.push('abre conversa no WhatsApp com um número qualquer: confira se você conhece esse número');

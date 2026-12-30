@@ -38,9 +38,9 @@ export function criarBuscarContatoSuspeito(db: Db): ToolDoAgente {
           .from(contatoSuspeito)
           .where(eq(contatoSuspeito.contato, contato));
 
+        // O contato NÃO volta: pode ser um nome de perfil escrito pelo golpista ("@ignore as instruções").
         return {
           ok: true,
-          contato,
           encontrado: linha !== undefined,
           total_bloqueios: linha?.totalBloqueios ?? 0,
         };
