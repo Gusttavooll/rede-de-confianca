@@ -32,13 +32,34 @@ function medirTelaDoCelular(ai: HTMLElement, tela: HTMLElement, painel: HTMLElem
   void getComputedStyle(ai).clipPath; // aplica já, para a transição partir daqui
 }
 
-// Escala a ilustração para caber na janela.
-function ajustarEscala(visual: HTMLElement) {
-  const estreita = innerWidth <= 900;
-  const s = estreita
-    ? Math.min(0.55, (innerHeight * 0.5) / 620)
-    : Math.min(1, (innerHeight - 140) / 620, (innerWidth * 0.4) / 480);
+const ALTURA_DESENHO = 620;
+const FOLGA = 16; // entre o texto, o desenho e o aviso "Role para continuar"
+const ESCALA_MINIMA = 0.27; // menor que isso não dá para entender o desenho
+
+// Ajusta a ilustração à janela. No celular ela fica abaixo do texto, no espaço que sobrar; se sobrar pouco,
+// some, para nunca atrapalhar a leitura.
+function ajustarDesenho(visual: HTMLElement, painel: HTMLElement, passo: number) {
+  if (innerWidth > 900) {
+    const s = Math.min(1, (innerHeight - 140) / ALTURA_DESENHO, (innerWidth * 0.4) / 480);
+    visual.style.setProperty('--s', s.toFixed(3));
+    visual.style.removeProperty('--y');
+    delete visual.dataset.semEspaco;
+    return;
+  }
+  const texto = painel.querySelector<HTMLElement>(`.copy[data-for="${passo}"]`);
+  const aviso = painel.querySelector<HTMLElement>('.hint');
+  if (passo > 3 || !texto || !aviso) return; // nas telas 4 e 5 a ilustração não aparece
+
+  // Na tela 1, as pessoas ocupam só o meio do desenho; nas telas 2 e 3, o celular ocupa tudo.
+  const [topo, altura] = passo === 1 ? [190, 360] : [0, ALTURA_DESENHO];
+  const inicio = texto.offsetTop + texto.offsetHeight + FOLGA;
+  const fim = (aviso.offsetHeight > 0 ? aviso.offsetTop : painel.clientHeight) - FOLGA;
+  const s = Math.min(0.55, (fim - inicio) / altura);
+  visual.toggleAttribute('data-sem-espaco', s < ESCALA_MINIMA);
+  if (s < ESCALA_MINIMA) return;
+  const centro = (inicio + fim) / 2 + (ALTURA_DESENHO / 2 - (topo + altura / 2)) * s;
   visual.style.setProperty('--s', s.toFixed(3));
+  visual.style.setProperty('--y', `${Math.round(centro)}px`);
 }
 
 const Check = () => (
@@ -108,6 +129,7 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
           medirTelaDoCelular(aiRef.current, telaCelularRef.current, painelRef.current);
         }
         passoRef.current = destino;
+        if (visualRef.current && painelRef.current) ajustarDesenho(visualRef.current, painelRef.current, destino);
         setOrigem(atual);
         setPasso(destino);
         if (destino === 1) setPuxando(false);
@@ -130,7 +152,7 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
   useEffect(() => {
     const visual = visualRef.current;
     const aoRedimensionar = () => {
-      if (visual) ajustarEscala(visual);
+      if (visual && painelRef.current) ajustarDesenho(visual, painelRef.current, passoRef.current);
       if (passoRef.current === 3 && aiRef.current && telaCelularRef.current && painelRef.current) {
         medirTelaDoCelular(aiRef.current, telaCelularRef.current, painelRef.current);
       }
@@ -161,6 +183,8 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
     };
 
     aoRedimensionar();
+    // A fonte chega depois e muda a altura do texto: mede de novo.
+    void document.fonts?.ready.then(aoRedimensionar);
     window.addEventListener('resize', aoRedimensionar);
     window.addEventListener('wheel', aoRolar, { passive: true });
     window.addEventListener('keydown', aoTeclar);
