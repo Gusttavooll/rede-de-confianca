@@ -89,7 +89,7 @@ Decisões registradas em ADRs: [stack e deploy](docs/adr/0001-stack.md), [acesso
 | Agente | Vercel AI SDK com Google Gemini (`gemini-3.5-flash-lite`), 3 tools próprias, structured output |
 | Banco | PostgreSQL no Neon, Drizzle ORM com migrations versionadas; testes do banco com PGlite |
 | Qualidade | ESLint, `tsc` estrito, Vitest (frontend e backend), Playwright (ponta a ponta), evals do agente, Husky + commitlint |
-| CI | GitHub Actions com 4 checks (lint, type check, testes, evals) e revisão do CodeRabbit em todo PR |
+| CI | GitHub Actions com 5 checks (lint, type check, testes, e2e, evals) e revisão do CodeRabbit em todo PR |
 | Deploy | Vercel (telas e API como função) + Neon (banco) |
 
 **Testes:** 165 no backend (rotas, regras do banco, loop do agente com modelo falso) e 59 nas telas. As **evals** rodam o agente real contra 7 casos fixos, incluindo **prompt injection** e uma mensagem com 15 links para tentar travar a análise.
