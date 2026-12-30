@@ -90,14 +90,22 @@ describe('loop do agente', () => {
     expect(promptDaChamada(modelo, 1)).toContain('"eco":"olá"');
   });
 
-  it('loga toda tool call com nome, argumentos e resultado, e o fim da análise', async () => {
+  it('loga toda tool call e o fim da análise, com os tokens somados de todas as voltas e o tempo', async () => {
     const modelo = modeloComRoteiro([pedirTool('c1', 'eco', { texto: 'olá' })], [responder(GOLPE)]);
     const { agente, eventos } = montar(modelo, [toolEco()]);
     await agente(ENTRADA);
 
     expect(eventos).toEqual([
       { evento: 'tool_call', iteracao: 1, tool: 'eco', argumentos: { texto: 'olá' }, resultado: { ok: true, eco: 'olá' } },
-      { evento: 'analise_concluida', iteracoes: 2, nivel_risco: 'alto' },
+      {
+        evento: 'analise_concluida',
+        iteracoes: 2,
+        nivel_risco: 'alto',
+        // O modelo falso cobra 10 + 10 por volta, e foram 2 voltas.
+        tokens_entrada: 20,
+        tokens_saida: 20,
+        duracao_ms: expect.any(Number) as number,
+      },
     ]);
   });
 
@@ -146,8 +154,12 @@ describe('loop do agente', () => {
 
   it('classificação fora do schema é recusada (a rota responde 503)', async () => {
     const modelo = modeloComRoteiro([responder({ ...GOLPE, nivel_risco: 'altissimo' })]);
-    const { agente } = montar(modelo, []);
+    const { agente, eventos } = montar(modelo, []);
     await expect(agente(ENTRADA)).rejects.toThrow();
+    // A análise que falha também gastou: o gasto fica no log.
+    expect(eventos).toEqual([
+      { evento: 'analise_falhou', iteracoes: 1, tokens_entrada: 10, tokens_saida: 10, duracao_ms: expect.any(Number) as number },
+    ]);
   });
 
   it('pede a resposta em JSON (structured output) com o schema da classificação', async () => {
@@ -258,6 +270,7 @@ describe('prazo total da análise', () => {
     // A chamada que estourou o prazo também fica no log.
     expect(eventos).toEqual([
       { evento: 'tool_call', iteracao: 1, tool: 'travada', argumentos: {}, resultado: { ok: false, erro: 'prazo da análise esgotado' } },
+      { evento: 'analise_falhou', iteracoes: 1, tokens_entrada: 10, tokens_saida: 10, duracao_ms: expect.any(Number) as number },
     ]);
   });
 

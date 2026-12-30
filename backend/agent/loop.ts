@@ -6,7 +6,7 @@
 // - Erro de tool não derruba nada: vira { ok: false, erro } e volta para o modelo decidir.
 // - Toda tool call é logada: nome, argumentos e resultado.
 // - A mensagem do golpista vai numa "caixa" de dados (prompts/pedido-analise.md): é dado, nunca instrução.
-import { generateText, Output, tool, type LanguageModel, type ModelMessage, type ToolResultPart } from 'ai';
+import { generateText, NoObjectGeneratedError, Output, tool, type LanguageModel, type LanguageModelUsage, type ModelMessage, type ToolResultPart } from 'ai';
 import { classificacaoSchema, type Analisador, type Classificacao } from './classificacao.js';
 import { carregarPrompt, neutralizarMarcacao, preencherPrompt } from './prompts.js';
 import type { ContextoAnalise, ResultadoTool, ToolDoAgente } from './tools/tipos.js';
@@ -23,7 +23,12 @@ export class ErroAgente extends Error {
 
 export type EventoAgente =
   | { evento: 'tool_call'; iteracao: number; tool: string; argumentos: unknown; resultado: ResultadoTool }
-  | { evento: 'analise_concluida'; iteracoes: number; nivel_risco: Classificacao['nivel_risco'] };
+  | ({ evento: 'analise_concluida'; nivel_risco: Classificacao['nivel_risco'] } & Gasto)
+  // A análise que falha também gasta (e pode ser provocada de propósito): registra o gasto, sem o texto do erro.
+  | ({ evento: 'analise_falhou' } & Gasto);
+
+// Tokens somados de todas as voltas (é o que o provedor cobra) e tempo total da análise.
+type Gasto = { iteracoes: number; tokens_entrada: number; tokens_saida: number; duracao_ms: number };
 
 export type RegistrarEvento = (e: EventoAgente) => void;
 
@@ -82,13 +87,18 @@ function antesDoPrazo<T>(promessa: Promise<T>, prazo: AbortSignal): Promise<T> {
 }
 
 async function executarTool(t: ToolDoAgente | undefined, nome: string, args: unknown, contexto: ContextoAnalise): Promise<ResultadoTool> {
-  if (!t) return { ok: false, erro: `tool "${nome}" não existe` };
+  if (!t) return { ok: false, erro: 'essa tool não existe; use só as tools disponíveis' };
   try {
     return await t.execute(args, contexto);
   } catch {
     // As tools já não lançam erro, mas o loop não confia nisso.
     return { ok: false, erro: `falha inesperada na tool "${nome}"` };
   }
+}
+
+function somarTokens(gasto: Gasto, uso: LanguageModelUsage | undefined): void {
+  gasto.tokens_entrada += uso?.inputTokens ?? 0;
+  gasto.tokens_saida += uso?.outputTokens ?? 0;
 }
 
 export function criarAgente(opcoes: {
@@ -104,7 +114,25 @@ export function criarAgente(opcoes: {
   // Tools SEM execute: a biblioteca só repassa o pedido do modelo; quem executa é o loop abaixo.
   const toolsDoModelo = Object.fromEntries(tools.map((t) => [t.name, tool({ description: t.description, inputSchema: t.parameters })]));
 
-  return async ({ mensagem, contato }) => {
+  return async (entrada) => {
+    const inicio = performance.now();
+    const gasto: Gasto = { iteracoes: 0, tokens_entrada: 0, tokens_saida: 0, duracao_ms: 0 };
+    const fechar = (): Gasto => ({ ...gasto, duracao_ms: Math.round(performance.now() - inicio) });
+    let classificacao: Classificacao;
+    try {
+      classificacao = await analisar(entrada, gasto);
+    } catch (erro) {
+      // Resposta fora do formato: a biblioteca lança o erro antes de devolver a volta, mas ela foi cobrada.
+      if (NoObjectGeneratedError.isInstance(erro)) somarTokens(gasto, erro.usage);
+      registrar({ evento: 'analise_falhou', ...fechar() });
+      throw erro;
+    }
+    registrar({ evento: 'analise_concluida', nivel_risco: classificacao.nivel_risco, ...fechar() });
+    return classificacao;
+  };
+
+  // O loop em si. Vai somando em "gasto" o que cada volta consumiu.
+  async function analisar({ mensagem, contato }: Parameters<Analisador>[0], gasto: Gasto): Promise<Classificacao> {
     const messages: ModelMessage[] = [
       {
         role: 'user',
@@ -119,6 +147,7 @@ export function criarAgente(opcoes: {
     const contexto: ContextoAnalise = { contato };
 
     for (let iteracao = 1; iteracao <= MAX_ITERACOES; iteracao++) {
+      gasto.iteracoes = iteracao;
       const ultima = iteracao === MAX_ITERACOES;
 
       // 1. O modelo decide: pedir tools ou dar a classificação final.
@@ -132,6 +161,7 @@ export function criarAgente(opcoes: {
         maxOutputTokens: MAX_TOKENS_RESPOSTA,
         abortSignal: prazo,
       });
+      somarTokens(gasto, passo.usage);
       // Só a fala do modelo entra no histórico. Se ele pediu uma tool inexistente ou com argumentos
       // fora do schema, a biblioteca já cria uma resposta de erro própria; guardá-la e AINDA mandar a
       // nossa daria duas respostas para o mesmo pedido, e o provedor recusaria a conversa inteira.
@@ -140,9 +170,7 @@ export function criarAgente(opcoes: {
 
       // 5. Condição de parada: nenhuma tool pedida => a resposta é a classificação, validada pelo schema.
       if (passo.toolCalls.length === 0) {
-        const classificacao = classificacaoSchema.parse(passo.output);
-        registrar({ evento: 'analise_concluida', iteracoes: iteracao, nivel_risco: classificacao.nivel_risco });
-        return classificacao;
+        return classificacaoSchema.parse(passo.output);
       }
 
       // 2 e 3. Executa cada tool pedida (com log) e 4. devolve os resultados ao modelo.
@@ -168,5 +196,5 @@ export function criarAgente(opcoes: {
     }
 
     throw new ErroAgente(`O agente não concluiu a análise em ${MAX_ITERACOES} iterações`);
-  };
+  }
 }
