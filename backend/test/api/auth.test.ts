@@ -69,7 +69,9 @@ describe('POST /api/auth/login', () => {
     const carga: unknown = JSON.parse(Buffer.from(String(res.corpo.token).split('.')[1] ?? '', 'base64url').toString('utf8'));
     expect(carga).toMatchObject({ iat: expect.any(Number), exp: expect.any(Number) });
     const { iat, exp } = carga as { iat: number; exp: number };
-    expect(exp - iat).toBe(7 * 24 * 60 * 60);
+    // A biblioteca lê o relógio uma vez para cada campo: se o segundo virar no meio, a diferença tem 1 s a mais.
+    const seteDias = 7 * 24 * 60 * 60;
+    expect([seteDias, seteDias + 1]).toContain(exp - iat);
   });
 
   it('senha errada e e-mail inexistente dão a mesma resposta 401', async () => {
