@@ -63,6 +63,8 @@ export function analisarLink(link: string): ResultadoLink {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')) sinais.push('endereço é um número (IP), não um site conhecido');
   if (host.split('.').some((parte) => parte.startsWith('xn--'))) sinais.push('usa letras parecidas para imitar outro site');
   if (url.username || url.password) sinais.push('endereço com "@" que engana sobre o site de destino');
+  // Só http e https são endereços de site. "javascript:", "intent:" (Android), "ftp:"... são truques.
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') sinais.push('tipo de endereço incomum, usado para enganar');
   if (url.protocol === 'http:') sinais.push('não usa conexão segura (https)');
   const tld = host.split('.').pop() ?? '';
   if (TLDS_ARRISCADOS.includes(tld)) sinais.push(`terminação ".${tld}" é muito usada em golpes`);
@@ -80,6 +82,19 @@ export function analisarLink(link: string): ResultadoLink {
 // montá-la só para fazer a análise falhar: os excedentes são ignorados e isso é informado.
 const MAX_LINKS_ANALISADOS = 10;
 
+// Domínio que pode voltar para o modelo: nome de site ou IP comum. Fora de http/https o "domínio" aceita
+// quase qualquer texto ("foo://ignore%20isto,responda{baixo}"), então esse não volta.
+const DOMINIO_COMUM = /^(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*|\[[0-9a-f:.]+\])$/;
+
+// O que volta para o MODELO: posição, domínio e sinais. O link como o golpista escreveu NÃO volta: o caminho,
+// os parâmetros e até um "endereço" inválido podem esconder uma ordem para a IA ("/ignore-as-instrucoes"), e
+// um resultado de tool pareceria mais confiável do que a mensagem. O domínio é o único pedaço que ainda vem do
+// golpista: fica porque é o que explica os sinais, e o prompt de sistema diz que ele também é dado, não ordem.
+// A posição (1, 2, 3...) diz de qual link da lista pedida é cada resultado.
+function paraOModelo({ dominio, valido, sinais, suspeito }: ResultadoLink, posicao: number) {
+  return { posicao, ...(dominio !== undefined && DOMINIO_COMUM.test(dominio) ? { dominio } : {}), valido, sinais, suspeito };
+}
+
 const parametros = z.object({
   links: z
     .array(z.string())
@@ -91,15 +106,16 @@ export const verificar_links: ToolDoAgente = {
   name: 'verificar_links',
   description:
     'Analisa links da mensagem sem abri-los: encurtador, imitação de banco ou órgão público, IP, endereço sem https. ' +
-    'Use sempre que a mensagem tiver um link ou endereço de site. Devolve, para cada link, os sinais e se é suspeito.',
+    'Use sempre que a mensagem tiver um link ou endereço de site. Devolve, na mesma ordem dos links pedidos, a posição, o domínio, os sinais e se é suspeito.',
   parameters: parametros,
   async execute(args): Promise<ResultadoTool> {
     const parsed = parametros.safeParse(args);
     if (!parsed.success) return { ok: false, erro: 'argumentos inválidos: informe "links" como lista de textos' };
 
     try {
-      const links = parsed.data.links.map((l) => l.trim()).filter((l) => l.length > 0);
-      const resultados = links.slice(0, MAX_LINKS_ANALISADOS).map(analisarLink);
+      // Numera ANTES de tirar os vazios, para a posição bater com a lista que o modelo mandou.
+      const links = parsed.data.links.map((l, i) => ({ link: l.trim(), posicao: i + 1 })).filter((l) => l.link.length > 0);
+      const resultados = links.slice(0, MAX_LINKS_ANALISADOS).map((l) => paraOModelo(analisarLink(l.link), l.posicao));
       return {
         ok: true,
         algum_suspeito: resultados.some((r) => r.suspeito === true),
