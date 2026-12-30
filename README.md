@@ -92,7 +92,7 @@ Decisões registradas em ADRs: [stack e deploy](docs/adr/0001-stack.md), [acesso
 | CI | GitHub Actions com 4 checks (lint, type check, testes, evals) e revisão do CodeRabbit em todo PR |
 | Deploy | Vercel (telas e API como função) + Neon (banco) |
 
-**Testes:** 175 no backend (rotas, regras do banco, loop do agente com modelo falso) e 59 nas telas. As **evals** rodam o agente real contra 8 casos fixos, incluindo **prompt injection** (na mensagem e escondido num link) e uma mensagem com 15 links para tentar travar a análise.
+**Testes:** mais de 170 no backend (rotas, regras do banco, loop do agente com modelo falso) e cerca de 60 nas telas. As **evals** rodam o agente real contra 8 casos fixos, incluindo **prompt injection** (na mensagem e escondido num link) e uma mensagem com 15 links para tentar travar a análise.
 
 **Specs e testes de ponta a ponta:** cada funcionalidade central tem uma spec em [`specs/`](specs/) com critérios de aceite numerados (`ANL-01`, `DEC-01`, `VIN-01`...). Os testes do Playwright em [`e2e/`](e2e/) abrem o app num navegador de celular, fazem o fluxo central (Maria pede ajuda, a análise dá risco alto, Ana bloqueia) e citam no nome os IDs que validam.
 
