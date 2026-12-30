@@ -1,5 +1,6 @@
+import { act, fireEvent, render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaginaInicial } from './PaginaInicial';
 
 const html = renderToStaticMarkup(<PaginaInicial aoEntrar={() => {}} aoCriarConta={() => {}} />);
@@ -23,5 +24,36 @@ describe('PaginaInicial', () => {
     expect(html).toContain('data-step="1"');
     expect(html).toMatch(/<button[^>]*>Entrar<\/button>/);
     expect(html).toMatch(/<button[^>]*>Criar conta<\/button>/);
+  });
+});
+
+describe('menos movimento pedido no sistema', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Vai da tela 1 até a 4 com o teclado e devolve o texto da IA logo ao chegar.
+  function textoDaIaAoChegar(menosMovimento: boolean): string {
+    vi.stubGlobal('matchMedia', () => ({ matches: menosMovimento }));
+    const { container } = render(<PaginaInicial aoEntrar={() => {}} aoCriarConta={() => {}} />);
+    for (let i = 0; i < 3; i++) {
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+      act(() => {
+        vi.advanceTimersByTime(i === 2 ? 0 : 2000);
+      });
+    }
+    expect(container.querySelector('.inicio')?.getAttribute('data-step')).toBe('4');
+    return container.querySelector('.typed')?.textContent ?? '';
+  }
+
+  it('o texto da IA aparece inteiro, sem o efeito de digitação', () => {
+    expect(textoDaIaAoChegar(true)).toContain('Não faça o Pix');
+  });
+
+  it('sem o pedido, o texto começa vazio e é digitado', () => {
+    expect(textoDaIaAoChegar(false)).toBe('');
   });
 });

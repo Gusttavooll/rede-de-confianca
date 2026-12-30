@@ -1,0 +1,14 @@
+/* Vale para o site inteiro (página inicial e telas do app). */
+body{margin:0}
+
+/* Quem pede menos movimento no sistema (Windows: "Efeitos de animação" desligado) não vê nada se mexendo:
+   movimento contínuo atrapalha a leitura, ainda mais de uma pessoa idosa. O conteúdo não some: as telas da
+   apresentação continuam trocando, só com um esmaecer curto no lugar dos deslocamentos. */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation:none!important;
+    transition-property:opacity!important;
+    transition-duration:.2s!important;
+    transition-delay:0s!important;
+  }
+}

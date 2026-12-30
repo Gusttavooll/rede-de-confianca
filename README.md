@@ -162,6 +162,8 @@ Os limites de uso controlam só a **frequência por conta** (10 análises e 5 co
 Decisões conscientes para o prazo do projeto, com o caminho para resolver cada uma:
 
 - **O e-mail do guardião não é verificado.** Alguém poderia criar a conta de guardião com o e-mail de um familiar antes dele. A correção é confirmar o e-mail (ou um convite com aceite) antes de liberar o vínculo.
+- **O cadastro revela se um e-mail já tem conta** (responde "Já existe uma conta com este e-mail"). O login não revela. Para o cadastro também não revelar, é preciso confirmar o e-mail: responder sempre igual e mandar o resto por mensagem. Até lá, o limite por endereço (60 por minuto) só reduz a velocidade de quem testa listas. A escolha do guardião também diz se o e-mail é de um guardião e, quando é, mostra o nome dele; os limites são de 10 tentativas por conta e 30 por endereço a cada 15 minutos.
+- **O login fica guardado no navegador** (`localStorage`) por 7 dias, para a pessoa idosa não precisar entrar toda vez. A CSP no [`vercel.json`](vercel.json) só deixa rodar scripts do próprio site, o que dificulta o roubo desse login; o próximo passo é um cookie `HttpOnly`.
 - **Um único bloqueio já marca o contato na rede.** Contas falsas poderiam marcar um número inocente. Hoje conta no máximo um bloqueio por guardião; o próximo passo é exigir bloqueios de várias famílias diferentes, com prazo de validade e um jeito de contestar.
 - **A rede só conhece o contato digitado no campo próprio.** O número não é tirado do texto da mensagem.
 - **Os limites de uso ficam na memória de cada instância** da função na Vercel. Bastam para a demonstração; em escala, precisam de um armazenamento compartilhado.

@@ -18,6 +18,9 @@ type Props = {
 // Variáveis CSS (--i, --z, --n) usadas pelas animações.
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 
+// Lido na hora do uso: a pessoa pode mudar a opção do sistema com a página aberta.
+const querMenosMovimento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
 // A tela da IA (tela 4) nasce exatamente no retângulo da tela do celular (tela 3) e se expande.
 function medirTelaDoCelular(ai: HTMLElement, tela: HTMLElement, painel: HTMLElement) {
   const r = tela.getBoundingClientRect();
@@ -78,9 +81,10 @@ export function PaginaInicial({ aoEntrar, aoCriarConta }: Props) {
   }, []);
 
   // Efeito de digitação da resposta da IA (só ao chegar na tela 4 vindo da 3).
+  // Com menos movimento pedido no sistema, o texto aparece inteiro.
   const digitarIA = useCallback(() => {
     const el = digitadoRef.current;
-    if (!el) return;
+    if (!el || querMenosMovimento()) return;
     el.textContent = '';
     let i = 0;
     agendar(() => {
