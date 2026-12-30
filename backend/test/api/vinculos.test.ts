@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LIMITE_VINCULOS } from '../../src/rotas/vinculos.js';
+import { LIMITE_VINCULOS, LIMITE_VINCULOS_POR_ENDERECO } from '../../src/rotas/vinculos.js';
 import { iniciarApi, type Api } from './helpers.js';
 
 let api: Api;
@@ -57,6 +57,15 @@ describe('vínculo protegido → guardião', () => {
 
     const joao = await api.criarConta('protegido', 'joao@exemplo.com', 'João');
     expect((await tentar(joao.token, 'ana@exemplo.com')).status).toBe(201);
+  });
+
+  it('criar várias contas não contorna o limite: o endereço também tem um teto', async () => {
+    const tentar = (token: string) => api.chamar('POST', '/api/vinculos', { token, corpo: { emailGuardiao: 'ninguem@exemplo.com' } });
+    for (let c = 0; c < LIMITE_VINCULOS_POR_ENDERECO / LIMITE_VINCULOS; c++) {
+      const conta = await api.criarConta('protegido', `conta${c}@exemplo.com`);
+      for (let i = 0; i < LIMITE_VINCULOS; i++) expect((await tentar(conta.token)).status).toBe(404);
+    }
+    expect((await tentar(maria.token)).status).toBe(429); // conta que ainda não tinha tentado nada
   });
 
   it('a pessoa protegida pode remover o vínculo e escolher outro guardião', async () => {
