@@ -147,6 +147,8 @@ Para uma demonstração e um piloto pequeno, a infraestrutura cabe nos planos gr
 Decisões conscientes para o prazo do projeto, com o caminho para resolver cada uma:
 
 - **O e-mail do guardião não é verificado.** Alguém poderia criar a conta de guardião com o e-mail de um familiar antes dele. A correção é confirmar o e-mail (ou um convite com aceite) antes de liberar o vínculo.
+- **O cadastro revela se um e-mail já tem conta** (responde "Já existe uma conta com este e-mail"). O login não revela. Para o cadastro também não revelar, é preciso confirmar o e-mail: responder sempre igual e mandar o resto por mensagem. Até lá, o limite de tentativas por endereço dificulta testar listas. A escolha do guardião também diz se o e-mail é de um guardião, com limite de 10 tentativas a cada 15 minutos por conta.
+- **O login fica guardado no navegador** (`localStorage`) por 7 dias, para a pessoa idosa não precisar entrar toda vez. A CSP no [`vercel.json`](vercel.json) só deixa rodar scripts do próprio site, o que dificulta o roubo desse login; o próximo passo é um cookie `HttpOnly`.
 - **Um único bloqueio já marca o contato na rede.** Contas falsas poderiam marcar um número inocente. Hoje conta no máximo um bloqueio por guardião; o próximo passo é exigir bloqueios de várias famílias diferentes, com prazo de validade e um jeito de contestar.
 - **A rede só conhece o contato digitado no campo próprio.** O número não é tirado do texto da mensagem.
 - **Os limites de uso ficam na memória de cada instância** da função na Vercel. Bastam para a demonstração; em escala, precisam de um armazenamento compartilhado.

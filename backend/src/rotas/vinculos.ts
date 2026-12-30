@@ -3,6 +3,7 @@
 // Se o guardião pudesse se vincular sozinho, um golpista criaria conta de "guardião", se ligaria à vítima
 // e poderia LIBERAR o próprio golpe.
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Dependencias } from '../app.js';
@@ -14,11 +15,27 @@ import { emailSchema } from './auth.js';
 
 const novoVinculoSchema = z.object({ emailGuardiao: emailSchema });
 
+// A resposta diz se o e-mail é de um guardião (a pessoa precisa saber que digitou errado). O limite por conta
+// impede usar isso para testar uma lista de e-mails, e sobra para quem errou a digitação algumas vezes.
+export const LIMITE_VINCULOS = 10;
+const JANELA_VINCULOS_MS = 15 * 60_000;
+
 export function rotasVinculos({ db, segredoJwt }: Dependencias) {
   const rotas = Router();
 
+  const limitar = rateLimit({
+    windowMs: JANELA_VINCULOS_MS,
+    limit: LIMITE_VINCULOS,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (_req, res) => usuarioLogado(res).id,
+    handler: (_req, res) => {
+      res.status(429).json({ erro: 'Muitas tentativas em pouco tempo. Confira o e-mail com o seu familiar e tente de novo em 15 minutos.' });
+    },
+  });
+
   // Pessoa protegida escolhe o seu guardião.
-  rotas.post('/', exigirLogin(segredoJwt, 'protegido'), async (req, res) => {
+  rotas.post('/', exigirLogin(segredoJwt, 'protegido'), limitar, async (req, res) => {
     const eu = usuarioLogado(res);
     const { emailGuardiao } = novoVinculoSchema.parse(req.body);
 

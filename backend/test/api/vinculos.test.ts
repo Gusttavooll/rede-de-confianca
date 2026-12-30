@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { LIMITE_VINCULOS } from '../../src/rotas/vinculos.js';
 import { iniciarApi, type Api } from './helpers.js';
 
 let api: Api;
@@ -43,6 +44,19 @@ describe('vínculo protegido → guardião', () => {
   it('guardião inexistente devolve 404', async () => {
     const res = await api.chamar('POST', '/api/vinculos', { token: maria.token, corpo: { emailGuardiao: 'ninguem@exemplo.com' } });
     expect(res.status).toBe(404);
+  });
+
+  it(`depois de ${LIMITE_VINCULOS} tentativas responde 429, sem dizer se o e-mail é de um guardião nem afetar outra conta`, async () => {
+    const tentar = (token: string, emailGuardiao: string) => api.chamar('POST', '/api/vinculos', { token, corpo: { emailGuardiao } });
+    for (let i = 0; i < LIMITE_VINCULOS; i++) expect((await tentar(maria.token, `teste${i}@exemplo.com`)).status).toBe(404);
+
+    const existe = await tentar(maria.token, 'ana@exemplo.com');
+    const naoExiste = await tentar(maria.token, 'ninguem@exemplo.com');
+    expect(existe.status).toBe(429);
+    expect(naoExiste.corpo).toEqual(existe.corpo);
+
+    const joao = await api.criarConta('protegido', 'joao@exemplo.com', 'João');
+    expect((await tentar(joao.token, 'ana@exemplo.com')).status).toBe(201);
   });
 
   it('a pessoa protegida pode remover o vínculo e escolher outro guardião', async () => {
