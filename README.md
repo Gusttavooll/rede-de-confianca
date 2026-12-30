@@ -4,6 +4,8 @@
 
 🔗 **No ar:** https://rede-de-confianca.vercel.app
 
+🎬 **Vídeo de pitch (2min45):** https://www.youtube.com/watch?v=6SCdK4sD13k
+
 > ⚠️ **Site de demonstração.** Use só dados de exemplo: não envie mensagens, nomes, telefones ou contatos reais. Os dados ficam num banco de demonstração e podem ser apagados a qualquer momento.
 
 ---
