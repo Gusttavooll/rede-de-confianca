@@ -21,6 +21,7 @@ Rode sempre a partir da raiz do repositório.
 | Type check (front e back) | `npm run typecheck` |
 | Testes (front e back) | `npm test` |
 | Testes só do backend | `npm test -w backend` |
+| Testes de ponta a ponta (precisa de `E2E_DATABASE_URL`, nunca o banco de produção) | `npm run e2e` |
 | Evals do agente | `npm run evals` |
 | Gerar migration depois de mudar o schema | `npm run db:generate -w backend -- --name descricao_curta` |
 | Aplicar migrations pendentes no banco do `DATABASE_URL` | `npm run db:migrate` |
@@ -57,7 +58,7 @@ scripts/             scripts utilitários do repositório
   Formato `tipo(escopo): descrição`. Tipos: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`, `perf`, `style`, `revert`.
   Escopos permitidos: `frontend`, `backend`, `agent`, `evals`, `e2e`, `specs`, `docs`, `ci`, `deps`, `harness`.
   Commits pequenos; a mensagem diz o que mudou e por quê.
-- **Branches e PRs**: nunca commitar direto na `main` (o ruleset `proteger-main` bloqueia). Uma branch por mudança (`feat/...`, `fix/...`), PR com os 4 checks do CI verdes (`lint`, `type check`, `testes`, `evals`). O CodeRabbit revisa todo PR (config em `.coderabbit.yaml`); responda cada comentário dele, corrigindo num commit ou explicando por que não.
+- **Branches e PRs**: nunca commitar direto na `main` (o ruleset `proteger-main` bloqueia). Uma branch por mudança (`feat/...`, `fix/...`), PR com os 5 checks do CI verdes (`lint`, `type check`, `testes`, `e2e`, `evals`). O CodeRabbit revisa todo PR (config em `.coderabbit.yaml`); responda cada comentário dele, corrigindo num commit ou explicando por que não.
 - **TypeScript estrito**: sem `any` (use `unknown` + validação). Validar toda entrada externa no backend.
 - **Imports no backend**: ESM com extensão `.js` nos imports relativos (`import { x } from './x.js'`).
 - **Segredos**: só em `.env` (ignorado pelo git). Toda variável nova entra também no `.env.example`, sem valor.

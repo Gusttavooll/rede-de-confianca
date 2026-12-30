@@ -29,3 +29,4 @@ Cenário: DEC-01 a guardiã bloqueia um alerta de golpe
 ## Onde é verificado
 - DEC-01, DEC-03: `e2e/fluxo-central.spec.ts`
 - DEC-02 a DEC-06: `backend/test/api/alertas.test.ts` e `frontend/src/paginas/guardiao/DecidirAlerta.test.tsx`
+- DEC-07: **sem teste automático**. É garantido pelo desenho: nenhuma rota da API faz pagamento ou transferência, e as tools do agente só consultam (ver `AGENTS.md`). Revisado pelo subagent `revisor-seguranca`.

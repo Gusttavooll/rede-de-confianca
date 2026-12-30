@@ -1,7 +1,7 @@
 # CI: roda em todo Pull Request para a main e em todo push na main.
-# São 4 jobs em paralelo. O NOME de cada job ("lint", "type check", "testes", "evals") é o nome
-# do check que aparece no PR, e é esse nome que a regra da main (ruleset "proteger-main") exige
-# estar verde. Se renomear um job aqui, atualize também o ruleset no GitHub.
+# São 5 jobs. O NOME de cada job ("lint", "type check", "testes", "e2e", "evals") é o nome do check
+# que aparece no PR. A regra da main (ruleset "proteger-main") exige pelo nome os checks que precisam
+# estar verdes; um job novo só passa a ser obrigatório depois de incluído lá. Se renomear um job aqui, atualize também o ruleset no GitHub.
 name: CI
 
 on:
@@ -64,6 +64,54 @@ jobs:
       - run: npm ci
       - name: Testes
         run: npm test
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Postgres temporário: nasce vazio com o job e some no fim. Nenhum banco real (Neon) é usado aqui,
+    # e o job não recebe nenhum segredo.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: e2e
+          POSTGRES_PASSWORD: e2e
+          POSTGRES_DB: e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U e2e -d e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql://e2e:e2e@localhost:5432/e2e
+      # Valor só para este banco descartável; não é o segredo de nenhum ambiente real.
+      JWT_SECRET: segredo-descartavel-usado-so-nos-testes-e2e-do-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Instalar o navegador do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Criar as tabelas no banco temporário
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
+      - name: Testes de ponta a ponta
+        run: npm run e2e
+      - name: Guardar o trace quando falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   evals:
     name: evals

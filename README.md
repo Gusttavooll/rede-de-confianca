@@ -89,7 +89,7 @@ Decisões registradas em ADRs: [stack e deploy](docs/adr/0001-stack.md), [acesso
 | Agente | Vercel AI SDK com Google Gemini (`gemini-3.5-flash-lite`), 3 tools próprias, structured output |
 | Banco | PostgreSQL no Neon, Drizzle ORM com migrations versionadas; testes do banco com PGlite |
 | Qualidade | ESLint, `tsc` estrito, Vitest (frontend e backend), Playwright (ponta a ponta), evals do agente, Husky + commitlint |
-| CI | GitHub Actions com 4 checks (lint, type check, testes, evals) e revisão do CodeRabbit em todo PR |
+| CI | GitHub Actions com 5 checks (lint, type check, testes, e2e, evals) e revisão do CodeRabbit em todo PR |
 | Deploy | Vercel (telas e API como função) + Neon (banco) |
 
 **Testes:** 165 no backend (rotas, regras do banco, loop do agente com modelo falso) e 59 nas telas. As **evals** rodam o agente real contra 7 casos fixos, incluindo **prompt injection** e uma mensagem com 15 links para tentar travar a análise.
@@ -121,7 +121,7 @@ Sem chave de LLM, use `NODE_ENV=development` no `.env`: a API usa uma análise *
 | `npm run typecheck` | confere os tipos (frontend e backend) |
 | `npm test` | roda todos os testes |
 | `npm run evals` | roda o agente real contra os casos fixos (precisa da chave do LLM) |
-| `npm run e2e` | testes de ponta a ponta: sobe a API (com a análise provisória) e as telas, e usa o app num navegador. Precisa do `DATABASE_URL` no `.env` e das portas 3000 e 5173 livres; na primeira vez, rode `npx playwright install chromium` |
+| `npm run e2e` | testes de ponta a ponta: sobe a API (com a análise provisória) e as telas, e usa o app num navegador. Precisa de `E2E_DATABASE_URL` no `.env` (um banco de testes ou de desenvolvimento, nunca o de produção) e das portas 3000 e 5173 livres; na primeira vez, rode `npx playwright install chromium` |
 
 Mais detalhes em [AGENTS.md](AGENTS.md).
 
