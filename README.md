@@ -92,7 +92,7 @@ Decisões registradas em ADRs: [stack e deploy](docs/adr/0001-stack.md), [acesso
 | CI | GitHub Actions com 4 checks (lint, type check, testes, evals) e revisão do CodeRabbit em todo PR |
 | Deploy | Vercel (telas e API como função) + Neon (banco) |
 
-**Testes:** 165 no backend (rotas, regras do banco, loop do agente com modelo falso) e 59 nas telas. As **evals** rodam o agente real contra 7 casos fixos, incluindo **prompt injection** e uma mensagem com 15 links para tentar travar a análise.
+**Testes:** 175 no backend (rotas, regras do banco, loop do agente com modelo falso) e 59 nas telas. As **evals** rodam o agente real contra 8 casos fixos, incluindo **prompt injection** (na mensagem e escondido num link) e uma mensagem com 15 links para tentar travar a análise.
 
 **Specs e testes de ponta a ponta:** cada funcionalidade central tem uma spec em [`specs/`](specs/) com critérios de aceite numerados (`ANL-01`, `DEC-01`, `VIN-01`...). Os testes do Playwright em [`e2e/`](e2e/) abrem o app num navegador de celular, fazem o fluxo central (Maria pede ajuda, a análise dá risco alto, Ana bloqueia) e citam no nome os IDs que validam.
 
@@ -138,9 +138,24 @@ Mais detalhes em [AGENTS.md](AGENTS.md).
 | --- | --- | --- |
 | Vercel (telas e API) | Hobby (grátis) | R$ 0 |
 | Neon (banco) | Free | R$ 0 |
-| Google Gemini (IA) | Pago por uso (tokens) | |
+| Google Gemini (IA), hoje | Grátis, com limite de pedidos por minuto | R$ 0 |
+| Google Gemini (IA), num piloto real | Pago por uso: 500 análises por mês | cerca de R$ 4,50 |
 
-Para uma demonstração e um piloto pequeno, a infraestrutura cabe nos planos gratuitos. O custo que cresce com o uso é o da IA, cobrada por tokens. Os limites de uso controlam só a **frequência por conta** (10 análises e 5 conferências de link por minuto). Eles evitam abuso de uma conta, mas **não são um orçamento**: não há teto global nem mensal de gasto com a IA. Para isso, defina um limite de gasto no painel do provedor do LLM.
+Para uma demonstração e um piloto pequeno, a infraestrutura cabe nos planos gratuitos. O custo que cresce com o uso é o da IA, cobrada por tokens.
+
+**Como chegamos ao custo da IA** (medido em 30/12/2026 com `gemini-3.5-flash-lite`):
+
+| Conta | Valor |
+| --- | --- |
+| Tokens por análise, somando todas as chamadas ao modelo (média de duas rodadas das 8 evals) | 3.628 de entrada e 202 de saída |
+| [Preço do modelo](https://ai.google.dev/gemini-api/docs/pricing), por 1 milhão de tokens | US$ 0,30 de entrada e US$ 2,50 de saída |
+| **Custo de uma análise** | **US$ 0,0016, menos de 1 centavo de real** (dólar a R$ 5,68) |
+| Piloto com 50 famílias, 10 análises por mês cada (500) | US$ 0,80, cerca de R$ 4,50 por mês |
+| 1.000 famílias, 10 análises por mês cada (10 mil) | US$ 15,93, cerca de R$ 91 por mês |
+
+O volume de uso é uma suposição nossa, e a média muda um pouco a cada rodada (3.212 e 4.044 tokens de entrada nas duas). Conferir um link também chama a IA e conta como uma análise. Cada análise registra no log os tokens e o tempo que gastou, para comparar esta conta com o uso real; `npm run evals` mostra a média.
+
+Os limites de uso controlam só a **frequência por conta** (10 análises e 5 conferências de link por minuto). Eles evitam abuso de uma conta, mas **não são um orçamento**: não há teto global nem mensal de gasto com a IA. Para isso, defina um limite de gasto no painel do provedor do LLM.
 
 ## Limitações conhecidas
 
@@ -162,5 +177,3 @@ Projeto individual, feito para o Demo Day da Especialização em Desenvolvimento
 | **Gustavo Alves** | Ideia e problema, decisões de produto (o que a IA pode e não pode fazer, a rede de famílias, telas para idosos), ADRs, revisão de cada PR, testes no celular e apresentação |
 | **Claude Code** (assistente de IA) | Programação em par sob a direção do Gustavo: implementação do backend, do agente e das telas, testes e revisões de segurança (subagent `revisor-seguranca`) |
 | **CodeRabbit** | Revisão automática de todo PR |
-
-<!-- PREENCHER (Gustavo): ajuste esta tabela com as suas palavras, se quiser. -->

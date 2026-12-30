@@ -27,7 +27,7 @@ O agente classifica mensagens suspeitas usando tools próprias e devolve a class
   | `gemini-3.5-flash-lite` | 1,5 s |
   | `gemini-3.1-flash-lite` | 1,0 s |
 
-  Com `gemini-3.5-flash-lite`, uma análise completa (2 chamadas ao modelo e 3 tools) leva cerca de 2 s, e as evals (6 casos na época, hoje 7) passaram em 3 rodadas seguidas.
+  Com `gemini-3.5-flash-lite`, uma análise completa (2 chamadas ao modelo e 3 tools) leva cerca de 2 s, e as evals (6 casos na época, hoje 8) passaram em 3 rodadas seguidas.
 - Fixamos uma versão com nome (`gemini-3.5-flash-lite`) em vez de um apelido como `gemini-flash-latest`, que troca de modelo sozinho e mudaria o resultado das evals sem nenhum commit.
 - O AI SDK fala com vários provedores do mesmo jeito, então trocar de provedor não exige reescrever o loop.
 
@@ -41,7 +41,7 @@ O agente classifica mensagens suspeitas usando tools próprias e devolve a class
 
 - (+) Custo zero até a entrega; troca de modelo é configuração.
 - (−) **Privacidade**: no plano gratuito, o Google pode usar o conteúdo enviado para melhorar os produtos dele. Por isso, em desenvolvimento, nas evals e na demo usamos **só mensagens de exemplo**. Antes de uso real com dados de pessoas, migrar para o plano pago (que não usa os dados para treino) ou para outro provedor.
-- (−) O plano gratuito tem limite de pedidos por minuto. As evals rodam em sequência, com pausa de 3 s entre os casos (7 casos, cerca de 14 chamadas); se o provedor recusar por cota, esperam 60 s e tentam o caso de novo uma vez. Rodar as evals muitas vezes seguidas estoura o limite por minuto (aconteceu em 13/12).
+- (−) O plano gratuito tem limite de pedidos por minuto. As evals rodam em sequência, com pausa de 3 s entre os casos (8 casos, cerca de 16 chamadas); se o provedor recusar por cota, esperam 60 s e tentam o caso de novo uma vez. Rodar as evals muitas vezes seguidas estoura o limite por minuto (aconteceu em 13/12).
 - (−) O modelo pode ficar lento ou indisponível. A análise inteira tem limite de 45 s (todas as voltas do loop juntas); se a análise falhar, a API responde 503 orientando a não pagar e não grava nada (regra do produto).
 
 - (−) **Cota compartilhada (limitação conhecida)**: a cota do plano gratuito é uma só para todas as famílias. O limite de 10 análises por minuto é por conta, e o cadastro é aberto; várias contas falsas juntas ainda conseguiriam esgotar a cota, e aí todas as análises respondem 503 até ela voltar. A defesa completa exige verificar a identidade no cadastro (e-mail confirmado), fora do prazo do MVP. Para uso real: plano pago, verificação de e-mail e limite global de gasto.
