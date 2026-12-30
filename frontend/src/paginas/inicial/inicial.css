@@ -430,4 +430,12 @@
   .inicio .dots{right:0}
   .inicio h1{font-size:34px}
   .inicio .lead{margin-bottom:18px}
+  /* Tela 4: não cabem o texto e a conversa da IA lado a lado. Fica o texto e, se houver altura, só o cartão
+     da guardiã embaixo dele. */
+  .inicio .ai-app{left:28px;right:28px;top:auto;bottom:84px;width:auto;transform:none}
+  .inicio .ai-app > :not(.pro){display:none}
+  .inicio .pro{width:100%}
+}
+@media (max-width:900px) and (max-height:760px){
+  .inicio .ai-app,.inicio[data-step="4"] .hint{display:none}
 }
